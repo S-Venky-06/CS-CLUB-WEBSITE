@@ -224,10 +224,6 @@
     will-change: transform;
   }
 
-  .dots-lit {
-    clip-path: inset(0 0 calc(var(--p) * 100%) 0);
-  }
-
   /* ----- Photos in the club's black and white ----- */
   /* A grey layer over the photo. Fading it out is cheaper than fading a filter. */
   .grey-photo {
@@ -280,10 +276,6 @@
   @media (prefers-reduced-motion: no-preference) {
     .tab-panel {
       animation: arrive 0.4s ease-out;
-    }
-
-    .tab-panel .dots-lit {
-      animation: dots-fall 1.8s 0.4s ease-in-out both;
     }
 
     /* The lock that opens once someone is registered. */
@@ -510,16 +502,6 @@
   from {
     opacity: 0;
     transform: translateY(1rem);
-  }
-}
-
-@keyframes dots-fall {
-  from {
-    clip-path: inset(0);
-  }
-
-  to {
-    clip-path: inset(0 0 100% 0);
   }
 }
 

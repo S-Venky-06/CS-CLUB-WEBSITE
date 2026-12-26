@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import MemberTabs from "@/components/members/MemberTabs";
-import TeamDots from "@/components/home/TeamDots";
 import { buttonClass } from "@/components/ui/Button";
 import Icon, { type IconName } from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
@@ -104,8 +103,7 @@ function TeamDdmm() {
             Visit Team DDMM <Icon name="external-link" />
           </a>
         </div>
-        <TeamDots className="mt-10" />
-        <p className="mt-5 text-lg"><strong>2nd of 212 teams</strong> <span className="text-haze">at HackZero &apos;26. They&apos;re the orange dot.</span></p>
+        <p className="mt-8 text-lg"><strong>2nd of 212 teams</strong> <span className="text-haze">at HackZero &apos;26.</span></p>
       </div>
 
       <div className="grid gap-6 sm:gap-8 lg:grid-cols-[1.6fr_1fr]">
