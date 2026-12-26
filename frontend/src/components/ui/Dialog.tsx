@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useId, useRef, type ReactNode } from "react";
+import Icon from "./icons";
 
 interface DialogProps {
   open: boolean;
@@ -39,13 +40,14 @@ export default function Dialog({ open, onClose, title, children, footer, tall, w
       {open && (
         <div className="flex max-h-[inherit] min-h-[inherit] flex-col">
           <header className="flex items-start justify-between gap-4 border-b border-rule px-5 py-4 sm:px-6">
-            <h2 id={titleId} className="text-xl">{title}</h2>
+            <h2 id={titleId} className="text-xl sm:text-2xl">{title}</h2>
             <button
               type="button"
               onClick={onClose}
-              className="-mr-2 -mt-1 min-h-10 cursor-pointer rounded-lg px-2 font-medium text-haze hover:text-paper"
+              className="-mr-2 -mt-1.5 grid size-11 shrink-0 cursor-pointer place-items-center rounded-full text-haze transition hover:rotate-90 hover:bg-paper/10 hover:text-paper"
             >
-              Close
+              <Icon name="x" className="size-5" />
+              <span className="sr-only">Close</span>
             </button>
           </header>
           <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">{children}</div>

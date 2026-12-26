@@ -8,10 +8,10 @@ export default function EventBar({ title }: { title: string }) {
   const pathname = usePathname();
   if (pathname === "/" || pathname === "/events") return null;
   return (
-    <div className="bg-violet">
-      <p className="page flex items-baseline justify-between gap-4 py-2.5">
-        <span className="min-w-0 truncate">Registration is open for {title}</span>
-        <Link href="/events" className="shrink-0 font-semibold underline underline-offset-4">Register</Link>
+    <div className="border-b border-orange/30 bg-orange/10">
+      <p className="page flex items-center justify-between gap-4 py-2.5">
+        <span className="flex min-w-0 items-center gap-2.5"><span className="live-dot shrink-0 text-orange" /><span className="truncate">Registration is open for {title}</span></span>
+        <Link href="/events" className="shrink-0 font-bold text-orange-bright underline underline-offset-4">Register</Link>
       </p>
     </div>
   );

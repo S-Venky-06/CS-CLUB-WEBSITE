@@ -1,22 +1,23 @@
 @import "tailwindcss";
 
-/* ===== Theme: colours sampled from the club logo ===== */
+/* ===== Theme: near-black, with the club logo's violet, magenta and orange ===== */
 @theme inline {
-  --color-night: #150719; /* Darkest, behind the big scenes */
-  --color-ink: #24102F;
-  --color-raised: #351A45;
+  --color-ink: #0A0710; /* The page, and text on bright colours */
+  --color-raised: #150F1F; /* Cards, menus and dialogs */
   --color-violet: #54276A;
   --color-magenta: #7A1D5C;
-  --color-orange: #F47820; /* The main action and the live signal only. */
-  --color-orange-bright: #FF9445;
-  --color-paper: #F7F1FA;
-  --color-haze: #C3AFCF;
-  --color-line: #9A7BAE; /* Borders of controls */
-  --color-rule: #533266; /* Quiet dividers */
+  --color-pink: #B23A87;
+  --color-orange: #F47820;
+  --color-orange-bright: #FFA24A;
+  --color-paper: #EDEAF2;
+  --color-haze: #A9A2B5; /* Quiet text */
+  --color-line: #72608A; /* Borders of controls */
+  --color-rule: #2E2042; /* Quiet dividers and card edges */
   --color-ok: #7FD6A4;
   --color-bad: #FF9C8F;
 
-  --font-sans: "Rupee", var(--font-encode), system-ui, sans-serif;
+  --font-sans: "Rupee", var(--font-body), system-ui, sans-serif;
+  --font-heading: "Rupee", var(--font-title), system-ui, sans-serif;
 }
 
 /* The web font keeps ₹ in a separate 38 KB file. Every phone already has the sign. */
@@ -39,16 +40,17 @@
   body {
     background-color: var(--color-ink);
     color: var(--color-paper);
-    font-family: "Rupee", var(--font-encode), system-ui, sans-serif;
+    font-family: "Rupee", var(--font-body), system-ui, sans-serif;
     line-height: 1.6;
   }
 
   h1,
   h2,
   h3 {
+    font-family: "Rupee", var(--font-title), system-ui, sans-serif;
     font-weight: 700;
-    font-stretch: 112%;
     line-height: 1.15;
+    letter-spacing: -0.015em;
     text-wrap: balance;
   }
 
@@ -64,6 +66,194 @@
 }
 
 @layer components {
+  /* ----- Glass and glow ----- */
+  .glass-card {
+    position: relative;
+    border: 1px solid var(--color-rule);
+    border-radius: 1rem;
+    background-color: rgb(21 15 31 / 0.72);
+  }
+
+  /* The thin line of colour along the top edge. */
+  .glass-line::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 2px;
+    border-radius: inherit;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    background: linear-gradient(90deg, var(--color-magenta), var(--color-pink), var(--color-orange));
+  }
+
+  .glass-lift {
+    transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .glass-lift:hover {
+    border-color: rgb(178 58 135 / 0.6);
+    box-shadow: 0 1rem 3rem -0.5rem rgb(120 45 140 / 0.45);
+    transform: translateY(-0.35rem);
+  }
+
+  .glass-prominent {
+    position: relative;
+    border: 1px solid rgb(178 58 135 / 0.45);
+    border-radius: 1rem;
+    background: linear-gradient(135deg, rgb(24 16 36 / 0.96), rgb(33 18 42 / 0.96) 55%, rgb(48 27 32 / 0.96));
+    box-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / 0.5);
+  }
+
+  /* A border that glows from magenta to orange. */
+  .glass-halo::after {
+    content: "";
+    position: absolute;
+    inset: -2px;
+    z-index: -1;
+    border-radius: calc(1rem + 2px);
+    background: linear-gradient(135deg, var(--color-magenta), var(--color-pink), var(--color-orange));
+    box-shadow: 0 0 2.5rem -0.25rem rgb(178 58 135 / 0.5);
+  }
+
+  .gradient-text {
+    background: linear-gradient(100deg, #D04E9F, #F47820 40%, #FFA24A 55%, #F47820 70%, #D04E9F) 0 / 200% auto;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  /* White at first, then magenta to orange. For numbers. */
+  .gradient-number {
+    background: linear-gradient(95deg, #EDEAF2, #D04E9F 55%, #F47820);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+  }
+
+  .btn-glow {
+    /* The bright end starts after the words, which keeps white text readable. */
+    background-image: linear-gradient(90deg, #7A1D5C, #B23A87 50%, #C64D63 82%, #F47820);
+    color: #fff;
+    box-shadow: 0 0.4rem 1.4rem -0.3rem rgb(244 120 32 / 0.55);
+  }
+
+  .btn-glow:hover:not(:disabled) {
+    box-shadow: 0 0.5rem 2rem -0.2rem rgb(244 120 32 / 0.85);
+    filter: brightness(1.08);
+  }
+
+  /* The small orange title above a heading. */
+  .kicker {
+    position: relative;
+    display: inline-block;
+    padding-bottom: 0.6rem;
+    color: var(--color-orange);
+    font-size: 0.875rem;
+    font-weight: 700;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+  }
+
+  .kicker::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--color-orange), transparent);
+  }
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.35rem 0.9rem;
+    border: 1px solid rgb(244 120 32 / 0.45);
+    border-radius: 999px;
+    background-color: rgb(244 120 32 / 0.14);
+    color: var(--color-orange-bright);
+    font-size: 0.8125rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .live-dot {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background-color: currentColor;
+  }
+
+  .icon-tile {
+    display: grid;
+    width: 2.75rem;
+    height: 2.75rem;
+    flex: none;
+    place-items: center;
+    border: 1px solid var(--color-rule);
+    border-radius: 0.75rem;
+    background-color: rgb(21 15 31 / 0.6);
+    color: var(--color-haze);
+    transition: color 0.2s, border-color 0.2s, box-shadow 0.2s;
+  }
+
+  .icon-tile:hover {
+    border-color: var(--color-orange);
+    box-shadow: 0 0 1rem rgb(244 120 32 / 0.35);
+    color: var(--color-orange-bright);
+  }
+
+  /* ----- Behind every public page ----- */
+  .backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: -10;
+    overflow: hidden;
+    background-color: var(--color-ink);
+    background-image: radial-gradient(rgb(110 60 140 / 0.22) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  .backdrop::before {
+    content: "";
+    position: absolute;
+    inset: -10%;
+    background:
+      radial-gradient(38rem 38rem at 22% 12%, rgb(84 39 106 / 0.34), transparent 70%),
+      radial-gradient(32rem 32rem at 92% 52%, rgb(178 58 135 / 0.16), transparent 70%),
+      radial-gradient(36rem 36rem at 6% 96%, rgb(122 29 92 / 0.24), transparent 70%);
+  }
+
+  .backdrop canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .gradient-text {
+      animation: shimmer 7s linear infinite;
+    }
+
+    .backdrop::before {
+      animation: drift 16s ease-in-out infinite alternate;
+    }
+
+    .live-dot {
+      animation: blink 1.6s ease-in-out infinite;
+    }
+  }
+
+  /* Set by PauseAway while something is off the screen. */
+  .away,
+  .away *,
+  .away ::before,
+  .away::before {
+    animation-play-state: paused !important;
+  }
+
   .page {
     width: 100%;
     max-width: 76rem;
@@ -104,9 +294,10 @@
     max-height: min(100dvh - 2rem, 46rem);
     margin: auto;
     overflow: hidden;
-    border: 1px solid var(--color-line);
-    border-radius: 0.75rem;
-    background-color: var(--color-raised);
+    border: 1px solid rgb(178 58 135 / 0.5);
+    border-radius: 1rem;
+    background: linear-gradient(90deg, var(--color-magenta), var(--color-pink), var(--color-orange)) top / 100% 3px no-repeat, linear-gradient(150deg, #150F1F, #1C1129 60%, #26171F);
+    box-shadow: 0 1rem 5rem rgb(0 0 0 / 0.7), 0 0 4rem -1rem rgb(178 58 135 / 0.5);
     color: var(--color-paper);
   }
 
@@ -115,7 +306,7 @@
   }
 
   .dialog::backdrop {
-    background-color: rgb(20 8 27 / 0.8);
+    background-color: rgb(10 7 16 / 0.86);
   }
 
   @media (max-width: 40rem) {
@@ -165,6 +356,24 @@
     .signal-live.signal-2 {
       animation-delay: 1.15s;
     }
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translate3d(2%, 3%, 0) scale(1.06);
+  }
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0.35;
   }
 }
 

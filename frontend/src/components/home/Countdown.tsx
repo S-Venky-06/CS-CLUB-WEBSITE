@@ -19,11 +19,11 @@ export default function Countdown({ until }: { until: string }) {
     { label: "seconds", value: left === null ? null : left % 60 },
   ];
   return (
-    <div role="timer" aria-label="Time left to register" className="flex gap-x-5 sm:gap-x-8">
+    <div role="timer" aria-label="Time left to register" className="grid max-w-lg grid-cols-4 gap-2 sm:gap-3.5">
       {parts.map(({ label, value }) => (
-        <div key={label}>
-          <div className="text-[clamp(2.4rem,7vw,5.25rem)] font-black leading-none tabular-nums font-stretch-100%">{value === null ? "--" : String(value).padStart(2, "0")}</div>
-          <div className="mt-1 font-semibold">{label}</div>
+        <div key={label} className="rounded-xl border border-rule bg-ink/70 px-1 py-3 text-center sm:py-4">
+          <div className="gradient-number font-heading text-[clamp(1.9rem,5vw,3.25rem)] font-bold leading-none tabular-nums">{value === null ? "--" : String(value).padStart(2, "0")}</div>
+          <div className="mt-1.5 text-[0.6875rem] font-semibold uppercase text-haze sm:text-xs sm:tracking-wider">{label}</div>
         </div>
       ))}
     </div>

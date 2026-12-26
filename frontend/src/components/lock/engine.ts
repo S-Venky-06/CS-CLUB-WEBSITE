@@ -10,6 +10,8 @@ export interface View {
   x: number;
   y: number;
   unit: number;
+  /** Where the light should come out, in radians. 0 is right, like the logo. */
+  aim: number;
   /** 0 is the resting view, 1 is inside the keyhole. */
   dive: number;
 }
@@ -84,7 +86,9 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
   gl.bindBuffer(gl.ARRAY_BUFFER, seeds);
   gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(Array.from({ length: SPARKS * 4 }, Math.random)), gl.STATIC_DRAW);
 
-  const angles: number[] = [...START], speed = [0, 0, 0], goal: (number | null)[] = [null, null, null];
+  // Each ring's angle counts from where the light should come out, so 0 is always solved.
+  const rest = START.map((angle) => near(angle - view().aim));
+  const angles: number[] = [...rest], speed = [0, 0, 0], goal: (number | null)[] = [null, null, null];
   const glow = [0, 0, 0], warm = [0, 0, 0];
   let hovered = -1, held = -1, touched = false, opened = false, openness = 0, burst = -1;
   let aimX = 0, aimY = 0, tiltX = 0, tiltY = 0;
@@ -113,7 +117,7 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
     openness += ((opened ? 1 : 0) - openness) * Math.min(1, dt * 5);
     const calm = 1 - Math.min(1, now.dive * 3);
     tiltX += ((-0.10 + aimY * 0.22 + Math.sin(clock * 0.6) * 0.025) * calm - tiltX) * Math.min(1, dt * 5);
-    tiltY += ((-0.26 + aimX * 0.34 + Math.sin(clock * 0.45) * 0.04) * calm - tiltY) * Math.min(1, dt * 5);
+    tiltY += ((0.2 + aimX * 0.34 + Math.sin(clock * 0.45) * 0.04) * calm - tiltY) * Math.min(1, dt * 5);
   }
 
   function setTilt() {
@@ -139,7 +143,8 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
       gl!.uniform2f(at("uScale"), (now.unit * 2) / width, (now.unit * 2) / height);
       gl!.uniform1f(at("uDepth"), 7.5);
       gl!.uniformMatrix3fv(at("uTilt"), false, tilt);
-      gl!.uniform3f(at("uSpin"), angles[0], angles[1], angles[2]);
+      gl!.uniform3f(at("uSpin"), angles[0] + now.aim, angles[1] + now.aim, angles[2] + now.aim);
+      gl!.uniform1f(at("uAim"), now.aim);
       gl!.uniform1f(at("uPower"), 0.95 + Math.sin(clock * 1.7) * 0.07 + openness * 0.55 + (burst >= 0 ? Math.exp(-burst * 2.6) * 2.4 : 0));
       gl!.uniform1f(at("uTime"), clock);
       gl!.uniform1f(at("uOpen"), openness);
@@ -167,8 +172,8 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
     part(parts.shield, 0);
     part(parts.ticks, 4);
     part(parts.shackle, 2, 0, pop * 0.4, 0.06);
-    parts.rings.forEach((mesh, i) => part(mesh, 1, angles[i], 0, 0.02 + warm[i] * 0.05, warm[i]));
-    parts.signals.forEach((mesh, i) => glow[i] > 0.02 && part(mesh, 3, 0, 0, 0.02, 0, glow[i]));
+    parts.rings.forEach((mesh, i) => part(mesh, 1, angles[i] + now.aim, 0, 0.02 + warm[i] * 0.05, warm[i]));
+    parts.signals.forEach((mesh, i) => glow[i] > 0.02 && part(mesh, 3, now.aim, 0, 0.02, 0, glow[i]));
     part(parts.core, 3, 0, 0, 0, 0, 1);
 
     gl!.disable(gl!.DEPTH_TEST);
@@ -229,7 +234,8 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
 
   step(0);
   tiltX = -0.1;
-  tiltY = -0.26;
+  tiltY = 0.2;
+  onTurn?.(angles);
   draw();
 
   return {
@@ -271,7 +277,7 @@ export function createLock(canvas: HTMLCanvasElement, { view, onTurn, onOpen }: 
       if (!opened) return;
       opened = false;
       burst = -1;
-      START.forEach((angle, i) => (goal[i] = angle));
+      rest.forEach((angle, i) => (goal[i] = angle));
     },
     point(x, y) {
       aimX = x;

@@ -8,7 +8,7 @@ interface Shared {
 }
 
 const control =
-  "w-full min-h-12 rounded-lg border bg-ink px-3.5 text-base text-paper placeholder:text-haze/70 read-only:text-haze";
+  "w-full min-h-12 rounded-xl border bg-ink px-3.5 text-base text-paper placeholder:text-haze/70 read-only:text-haze";
 
 function describe({ id, hint, error }: Shared) {
   return {

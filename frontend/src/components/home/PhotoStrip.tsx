@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useRef, type PointerEvent } from "react";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { moments } from "@/content/club";
 
 /** Scrolls sideways like any strip on a phone. With a mouse it can also be dragged. */
@@ -24,11 +25,12 @@ export default function PhotoStrip() {
   }
 
   return (
-    <section aria-label="Photos from our events" className="bg-night py-16 sm:py-24">
-      <ul ref={strip} tabIndex={0} aria-label="Event photos" className="photo-strip" onPointerDown={grab} onPointerMove={pull} onPointerUp={drop} onPointerCancel={drop}>
+    <section className="py-20 sm:py-28">
+      <SectionHeading label="Live moments" title="Inside Our" accent="Events" className="px-4" />
+      <ul ref={strip} tabIndex={0} aria-label="Event photos" className="photo-strip mt-12" onPointerDown={grab} onPointerMove={pull} onPointerUp={drop} onPointerCancel={drop}>
         {moments.slice(1).map((photo, i) => (
           <li key={photo.src} className={i % 2 ? "photo-short" : ""}>
-            <figure>
+            <figure className="glass-card glass-line p-3 sm:p-4">
               <Image src={photo.src} alt="" width={1600} height={1067} draggable={false} sizes="(min-width: 1024px) 60rem, 85vw" />
               <figcaption>{photo.alt}</figcaption>
             </figure>

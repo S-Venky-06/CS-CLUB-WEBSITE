@@ -162,12 +162,12 @@ void main() {
 
 export const sparkVertex = `
 attribute vec4 aSeed;
-uniform float uTime, uBurst, uSize;
+uniform float uTime, uBurst, uSize, uAim;
 varying float vHeat;
 ${place}
 void main() {
   float life = uBurst < 0. ? 2. : uBurst / (.7 + aSeed.w * 1.5);
-  float a = (aSeed.x - .5) * 1.5, speed = 2.2 + aSeed.y * 6.5;
+  float a = uAim + (aSeed.x - .5) * 1.5, speed = 2.2 + aSeed.y * 6.5;
   float gone = (1. - exp(-uBurst * 1.9)) / 1.9;
   vec3 p = vec3(cos(a), sin(a), 0.) * (.3 + speed * gone) + vec3(0., -.55 * uBurst * uBurst, (aSeed.z - .35) * 3.2 * gone);
   vHeat = 1. - clamp(life, 0., 1.);

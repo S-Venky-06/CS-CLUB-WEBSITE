@@ -4,9 +4,9 @@ type Variant = "main" | "quiet" | "plain" | "danger";
 type Size = "normal" | "small" | "large";
 
 const variants: Record<Variant, string> = {
-  // Orange is kept for the one main action on a screen.
-  main: "bg-orange text-ink hover:bg-orange-bright",
-  quiet: "border border-line text-paper hover:border-paper hover:bg-violet/40",
+  // The glowing one is kept for the main action on a screen.
+  main: "btn-glow",
+  quiet: "border border-line bg-raised/70 text-paper hover:border-orange hover:bg-orange/10 hover:text-orange-bright",
   plain: "text-haze underline-offset-4 hover:text-paper hover:underline",
   danger: "border border-bad text-bad hover:bg-bad hover:text-ink",
 };
@@ -19,7 +19,7 @@ const sizes: Record<Size, string> = {
 
 /** Also used on links, so a link and a button that look alike share one definition. */
 export function buttonClass(variant: Variant = "main", size: Size = "normal", extra = "") {
-  return `inline-flex cursor-pointer items-center justify-center gap-2 rounded-lg font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${extra}`;
+  return `inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

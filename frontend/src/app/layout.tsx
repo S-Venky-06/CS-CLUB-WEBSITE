@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Encode_Sans } from "next/font/google";
+import { Inter, Space_Grotesk } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthProvider";
 import "./globals.css";
 
-// One file covers every weight, and widths from narrow tables to wide headings.
-const encodeSans = Encode_Sans({
-  variable: "--font-encode",
-  subsets: ["latin"],
-  axes: ["wdth"],
-  display: "swap",
-});
+// One file each, covering every weight. They load after the styles, so on a slow connection the text appears sooner.
+const inter = Inter({ variable: "--font-body", subsets: ["latin"], display: "swap", preload: false });
+const spaceGrotesk = Space_Grotesk({ variable: "--font-title", subsets: ["latin"], display: "swap", preload: false });
 
 const description =
   "The student cybersecurity club at Geethanjali College of Engineering and Technology. Workshops, capture-the-flag contests and Cyber Congress.";
@@ -29,12 +25,12 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#24102F",
+  themeColor: "#0A0710",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${encodeSans.variable} antialiased`}>
+    <html lang="en" className={`${inter.variable} ${spaceGrotesk.variable} antialiased`}>
       <body className="flex min-h-dvh flex-col">
         <a
           href="#main-content"

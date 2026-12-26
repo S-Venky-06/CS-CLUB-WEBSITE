@@ -1,4 +1,8 @@
+import type { ReactNode } from "react";
+import Icon, { type IconName } from "@/components/ui/icons";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { programmes } from "@/content/club";
+import Packets from "./Packets";
 import ScrollProgress from "./ScrollProgress";
 import SpotTheFake from "./SpotTheFake";
 
@@ -6,54 +10,28 @@ const [congress, chakravyuh, shastra] = programmes;
 
 export default function Programmes() {
   return (
-    <section aria-label="What we run" className="relative">
-      <ScrollProgress as="div" className="panel bg-night">
-        <div className="wide panel-grid">
-          <Words {...congress} />
-          <Packets />
-        </div>
-      </ScrollProgress>
-      <ScrollProgress as="div" className="panel bg-magenta">
-        <div className="wide panel-grid">
-          <Words {...chakravyuh} />
-          <Maze />
-        </div>
-      </ScrollProgress>
-      <ScrollProgress as="div" className="panel bg-paper text-ink">
-        <div className="wide panel-grid">
-          <Words {...shastra} />
-          <SpotTheFake />
-        </div>
-      </ScrollProgress>
+    <section className="pt-20 sm:pt-28">
+      <SectionHeading label="Signature events" title="What We" accent="Run" className="px-4" />
+      <div className="page mt-12 space-y-6 sm:mt-16 lg:space-y-10">
+        <Panel {...congress} icon="shield"><Packets /></Panel>
+        <Panel {...chakravyuh} icon="flag"><Maze /></Panel>
+        <Panel {...shastra} icon="sparkles"><SpotTheFake /></Panel>
+      </div>
     </section>
   );
 }
 
-function Words({ name, summary, detail }: (typeof programmes)[number]) {
+function Panel({ name, summary, detail, icon, children }: (typeof programmes)[number] & { icon: IconName; children: ReactNode }) {
   return (
-    <div className="min-w-0">
-      <h2 className="stretch-in moves text-[clamp(2.9rem,min(13vw,7rem),7rem)] lg:text-[clamp(3rem,7vw,7rem)] font-black leading-[0.88] tracking-[-0.03em]">{name}</h2>
-      <p className="mt-7 max-w-[32rem] text-xl font-semibold sm:text-2xl">{summary}</p>
-      <p className="mt-4 max-w-[32rem] text-lg opacity-85">{detail}</p>
-    </div>
-  );
-}
-
-/** Traffic streaming past. One packet is caught, checked and dropped, again and again. */
-function Packets() {
-  const lanes = Array.from({ length: 11 }, (_, lane) => Array.from({ length: 8 }, (_, i) => 3 + ((i * 5 + lane * 7 + i * lane) % 11)));
-  // Each half of a lane is the same and fills exactly 50%, so the loop has no visible join.
-  const share = (sizes: number[], size: number) => (size / sizes.reduce((sum, each) => sum + each)) * 42;
-  return (
-    <div className="packets" aria-hidden="true">
-      {lanes.map((sizes, lane) => (
-        <div key={lane} className="packet-lane" style={{ animationDuration: `${14 + ((lane * 7) % 13)}s` }}>
-          {[0, 1].map((copy) => sizes.map((size, i) => <i key={`${copy}-${i}`} style={{ width: `${share(sizes, size).toFixed(2)}%`, opacity: 0.35 + ((i * 3 + lane) % 5) * 0.13 }} />))}
-        </div>
-      ))}
-      <div className="packet-bad"><i /></div>
-      <div className="packet-sight"><b>Caught</b></div>
-    </div>
+    <ScrollProgress as="article" className="panel glass-line">
+      <div className="min-w-0">
+        <span className="grid size-14 place-items-center rounded-full border border-orange/40 bg-orange/15 text-orange-bright"><Icon name={icon} className="size-6" /></span>
+        <h3 className="stretch-in moves mt-6 text-[clamp(2.4rem,11vw,4.75rem)] leading-none tracking-tight lg:text-[clamp(2.75rem,5.6vw,4.75rem)]">{name}</h3>
+        <p className="mt-6 max-w-[32rem] text-xl font-semibold">{summary}</p>
+        <p className="mt-3 max-w-[32rem] text-lg text-haze">{detail}</p>
+      </div>
+      {children}
+    </ScrollProgress>
   );
 }
 
@@ -83,10 +61,10 @@ function Maze() {
   });
   way += `L${at(20, gates[5])}`;
   return (
-    <svg viewBox="-216 -216 432 432" fill="none" aria-hidden="true" className="maze moves mx-auto h-auto w-full max-w-[40rem]">
+    <svg viewBox="-216 -216 432 432" fill="none" aria-hidden="true" className="maze moves mx-auto h-auto w-full max-w-[32rem]">
       <g>
-        <path d={walls.join("") + blocks} stroke="#F7F1FA" strokeWidth="7" strokeLinecap="round" />
-        <path d={way} pathLength={1} className="maze-way moves" stroke="#FF9445" strokeWidth="9" strokeLinejoin="round" />
+        <path d={walls.join("") + blocks} stroke="#8D4BA8" strokeWidth="6" strokeLinecap="round" />
+        <path d={way} pathLength={1} className="maze-way moves" stroke="#F47820" strokeWidth="9" strokeLinejoin="round" />
         <circle r="17" fill="#F47820" className="maze-heart" />
       </g>
     </svg>

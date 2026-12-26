@@ -2,8 +2,8 @@
 
 import type { PointerEvent, ReactNode } from "react";
 
-/** Leans towards the pointer, like a card held in the hand. */
-export default function Tilt({ children }: { children: ReactNode }) {
+/** Leans towards the pointer, like a card held in the hand. `flat` starts straight and lights up under the pointer. */
+export default function Tilt({ children, flat }: { children: ReactNode; flat?: boolean }) {
   function lean(event: PointerEvent<HTMLDivElement>) {
     if (event.pointerType !== "mouse") return;
     const { left, top, width, height } = event.currentTarget.getBoundingClientRect();
@@ -14,5 +14,9 @@ export default function Tilt({ children }: { children: ReactNode }) {
     event.currentTarget.style.setProperty("--tx", "0");
     event.currentTarget.style.setProperty("--ty", "0");
   };
-  return <div className="tilt" onPointerMove={lean} onPointerLeave={rest}><div className="tilt-card moves">{children}</div></div>;
+  return (
+    <div className={`tilt ${flat ? "tilt-flat" : ""}`} onPointerMove={lean} onPointerLeave={rest}>
+      <div className={`tilt-card ${flat ? "" : "moves"}`}>{children}</div>
+    </div>
+  );
 }

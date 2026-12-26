@@ -1,10 +1,14 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as Press, type ReactNode } from "react";
 import type { Lock, View } from "@/components/lock/engine";
-import { CORE, RINGS, START } from "@/components/lock/shape";
+import { CORE, RINGS } from "@/components/lock/shape";
+import { buttonClass } from "@/components/ui/Button";
+import Icon from "@/components/ui/icons";
 import { moments } from "@/content/club";
+import { canAnimate } from "@/lib/device";
 
 /** The still pictures show 5.2 units, with the lock's centre 53.5% of the way down. */
 const UNITS = 5.2;
@@ -18,21 +22,11 @@ const smooth = (from: number, to: number, value: number) => {
 const degrees = (angle: number) => Math.round(((angle - Math.round(angle / (Math.PI * 2)) * Math.PI * 2) * 180) / Math.PI);
 const names = ["Inner ring", "Middle ring", "Outer ring"];
 
-interface Connection {
-  saveData?: boolean;
-  effectiveType?: string;
-}
-
-function canDraw() {
-  const { connection, deviceMemory } = navigator as Navigator & { connection?: Connection; deviceMemory?: number };
-  return !connection?.saveData && !connection?.effectiveType?.includes("2g") && (deviceMemory ?? 4) >= 2;
-}
-
 /**
  * The first screen: a lock to open, and then a flight through its keyhole into the photo behind.
  * It starts as an ordinary picture and heading. Everything else is added once those are on screen.
  */
-export default function LockScene({ children, next }: { children: ReactNode; next: ReactNode }) {
+export default function LockScene({ children, next, stats }: { children: ReactNode; next: ReactNode; stats: ReactNode }) {
   const section = useRef<HTMLElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const anchor = useRef<HTMLDivElement>(null);
@@ -41,6 +35,7 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
   const rim = useRef<HTMLDivElement>(null);
   const words = useRef<HTMLDivElement>(null);
   const strip = useRef<HTMLDivElement>(null);
+  const hint = useRef<HTMLParagraphElement>(null);
   const arrival = useRef<HTMLDivElement>(null);
   const sliders = useRef<(HTMLInputElement | null)[]>([]);
   const lock = useRef<Lock | null>(null);
@@ -56,7 +51,8 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
     if (still || !scene || !screen || !box) return;
 
     let size = { width: 0, height: 0, x: 0, y: 0, unit: 1 };
-    let view: View = { x: 0, y: 0, unit: 1, dive: 0 };
+    let view: View = { x: 0, y: 0, unit: 1, aim: 0, dive: 0 };
+    let aim = Math.PI;
     let shown = { leave: -1, land: -1 };
     let stopped = false, waiting = 0, visible = true;
 
@@ -67,12 +63,12 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
       const last = (Math.hypot(size.width, size.height) / 2) * 1.12;
       const unit = size.unit * Math.exp(Math.log(last / (CORE * size.unit)) * t * t * (1.6 - 0.6 * t));
       const pull = smooth(0.05, 0.5, p);
-      view = { x: size.x + (size.width / 2 - size.x) * pull, y: size.y + (size.height / 2 - size.y) * pull, unit, dive };
+      view = { x: size.x + (size.width / 2 - size.x) * pull, y: size.y + (size.height / 2 - size.y) * pull, unit, aim, dive };
 
       const leave = clamp((p - 0.04) * 9), land = clamp((p - 0.52) * 3.4);
       if (leave !== shown.leave) {
-        [words.current, strip.current].forEach((part) => part && (part.style.opacity = String(1 - leave)));
-        if (words.current) words.current.style.transform = `translateX(${(leave * 12).toFixed(2)}vw)`;
+        [words.current, strip.current, hint.current].forEach((part) => part && (part.style.opacity = String(1 - leave)));
+        if (words.current) words.current.style.transform = `translateX(${(leave * -12).toFixed(2)}vw)`;
       }
       if (land !== shown.land) arrival.current?.style.setProperty("--p", land.toFixed(3));
       shown = { leave, land };
@@ -103,13 +99,15 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
         y: inner.top - outer.top + inner.height * CENTRE,
         unit: inner.width / UNITS,
       };
+      // The light comes out towards the club's name: beside the lock on a laptop, below it on a phone.
+      if (!lock.current) aim = size.x > size.width * 0.6 ? Math.PI : -Math.PI / 2;
       update();
     };
-    const aim = (event: PointerEvent) =>
+    const look = (event: PointerEvent) =>
       lock.current?.point((event.clientX / window.innerWidth) * 2 - 1, (event.clientY / window.innerHeight) * 2 - 1);
 
     async function draw() {
-      if (stopped || !canvas.current || !canDraw()) return;
+      if (stopped || !canvas.current || !canAnimate()) return;
       try {
         const { createLock } = await import("@/components/lock/engine");
         if (stopped) return;
@@ -142,7 +140,7 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
     const watcher = new ResizeObserver(measure);
     watcher.observe(screen);
     window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("pointermove", aim, { passive: true });
+    window.addEventListener("pointermove", look, { passive: true });
     document.addEventListener("visibilitychange", update);
     return () => {
       stopped = true;
@@ -151,7 +149,7 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
       else clearTimeout(waiting);
       watcher.disconnect();
       window.removeEventListener("scroll", update);
-      window.removeEventListener("pointermove", aim);
+      window.removeEventListener("pointermove", look);
       document.removeEventListener("visibilitychange", update);
       lock.current?.destroy();
       lock.current = null;
@@ -168,7 +166,7 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
     const [x, y] = spot(event), ring = lock.current.ringAt(x, y);
     if (ring < 0 || opened) return;
     event.currentTarget.setPointerCapture(event.pointerId);
-    const slider = sliders.current[ring], now = slider ? (Number(slider.value) * Math.PI) / 180 : START[ring];
+    const slider = sliders.current[ring], now = (Number(slider?.value ?? 0) * Math.PI) / 180;
     grip.current = { ring, offset: now - lock.current.angleAt(x, y), x, y, moved: false, at: event.timeStamp };
   }
 
@@ -219,8 +217,13 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
             onPointerLeave={() => lock.current?.hover(-1)}
           >
             <div className="lock-still">
-              <Image src="/lock/closed.webp" alt="" fill preload sizes="(min-width: 1024px) 46rem, 100vw" className={opened && !drawn ? "opacity-0" : ""} />
-              {opened && !drawn && <Image src="/lock/open.webp" alt="" fill sizes="(min-width: 1024px) 46rem, 100vw" />}
+              <Image src="/lock/closed.webp" alt="" fill loading="eager" fetchPriority="low" sizes="(min-width: 1024px) 46rem, 100vw" className={opened && !drawn ? "opacity-0" : ""} />
+              {opened && !drawn && (
+                <>
+                  <Image src="/lock/open.webp" alt="" fill sizes="46rem" className="max-lg:hidden" />
+                  <Image src="/lock/open-down.webp" alt="" fill sizes="100vw" className="lg:hidden" />
+                </>
+              )}
             </div>
             {RINGS.map((_, ring) => (
               <input
@@ -229,7 +232,7 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
                 type="range"
                 min={-180}
                 max={180}
-                defaultValue={degrees(START[ring])}
+                defaultValue={90}
                 aria-label={`${names[ring]}, degrees from open`}
                 className="lock-slider"
                 hidden={!drawn || opened}
@@ -242,28 +245,38 @@ export default function LockScene({ children, next }: { children: ReactNode; nex
           </div>
 
           <div ref={words} className="lock-words">
+            <p className="lock-badge">
+              <Icon name="terminal" className="size-4 text-orange" />
+              <span className="font-bold text-orange">$</span>
+              <span role="status">{opened ? "Access granted" : "Defending the Digital Frontier"}</span>
+              <span className="lock-caret" />
+            </p>
             <h1 className="lock-title">
-              <span className="lock-title-shut">Learn to <span className="block">break it.</span></span>
-              <span className="lock-title-open" aria-hidden={!opened}>You <span className="block">broke it.</span></span>
+              <span className="block">CYBERSECURITY</span>
+              <span className="gradient-text block">CLUB OF GCET</span>
             </h1>
-            <p className="mt-4 max-w-[30rem] sm:mt-5 sm:text-xl">
-              We&apos;re the student cybersecurity club at Geethanjali College. You don&apos;t need any experience to join in, just curiosity.
+            <p className="lock-tagline"><span>Learn • Secure • Innovate</span></p>
+            <p className="lock-about">
+              A student-driven community at GCET dedicated to fostering cybersecurity excellence through hands-on
+              workshops, CTF competitions, and collaborative research in digital defense.
             </p>
-            <p className="mt-1 flex min-h-12 flex-wrap items-center gap-x-4 text-haze sm:mt-5">
-              {opened ? (
-                <span role="status">Keep scrolling to go through the keyhole.</span>
-              ) : (
-                <>
-                  <span className="max-sm:hidden">Turn the rings until the light gets out.</span>
-                  <button type="button" onClick={openIt} className="min-h-11 cursor-pointer font-semibold text-paper underline decoration-orange decoration-2 underline-offset-4">
-                    <span className="sm:hidden">Turn the rings, or open it for me</span>
-                    <span className="max-sm:hidden">Open the lock for me</span>
-                  </button>
-                </>
-              )}
-            </p>
+            <div className="lock-actions flex gap-3 sm:gap-4 max-[24rem]:gap-2">
+              <Link href="/events" className={buttonClass("main", "large", "group flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>
+                Explore events <Icon name="arrow-right" className="size-5 transition-transform group-hover:translate-x-1" />
+              </Link>
+              <a href="#about" className={buttonClass("quiet", "large", "flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>Learn more</a>
+            </div>
+            {stats}
           </div>
         </div>
+
+        <p ref={hint} className="lock-hint">
+          {opened ? (
+            <span>Keep scrolling to go through the keyhole</span>
+          ) : (
+            <button type="button" onClick={openIt}>Turn the rings to break the lock, or <span>open it for me</span></button>
+          )}
+        </p>
 
         <canvas ref={canvas} aria-hidden="true" className="lock-canvas" data-drawn={drawn || undefined} />
         <div ref={strip} className="lock-strip">{children}</div>

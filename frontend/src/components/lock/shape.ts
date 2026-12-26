@@ -4,8 +4,8 @@ export const RING_WIDTH = 0.25;
 export const CORE = 0.2;
 /** Half of the opening in each ring, in radians. */
 export const GAP = 0.6;
-/** Where the rings rest before anyone touches them. The still picture uses the same pose. */
-export const START = [2.5, -1.9, 1.35] as const;
+/** Where the openings point before anyone touches them. The still picture uses the same pose. */
+export const START = [0.9, 2, -0.6] as const;
 
 /** Six numbers per corner: position, then the direction it faces. */
 export interface Mesh {
