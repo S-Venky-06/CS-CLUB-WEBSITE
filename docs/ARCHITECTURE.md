@@ -18,11 +18,11 @@ This document describes the full-stack architecture of the Cybersecurity Club of
 │                                                                 │
 │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────────────┐ │
 │  │  Public Pages │ │  Dashboard   │ │  Providers & Layout      │ │
-│  │  /, /members, │ │  /dashboard  │ │  GoogleOAuth, Navbar,    │ │
-│  │  /events      │ │  (admin)     │ │  Footer, BackendWakeup   │ │
+│  │  /, /members, │ │  /dashboard  │ │  AuthProvider, Header,   │ │
+│  │  /events      │ │  (admin)     │ │  Footer                  │ │
 │  └──────────────┘ └──────────────┘ └──────────────────────────┘ │
 │                                                                 │
-│  Client-side: Framer Motion animations, jsPDF report generation │
+│  Public pages are rebuilt every 60 s; jsPDF runs in the browser │
 └──────────────────────────────┬──────────────────────────────────┘
                                │ HTTPS REST API (Bearer JWT)
                                ▼
@@ -47,7 +47,7 @@ This document describes the full-stack architecture of the Cybersecurity Club of
 │  │    Events     │ │ Registrations│ │      Members             │ │
 │  └──────────────┘ └──────────────┘ └──────────────────────────┘ │
 │  ┌──────────────┐ ┌──────────────┐ ┌──────────────────────────┐ │
-│  │  GD Results   │ │  Settings    │ │  Activity / Announcements│ │
+│  │  ActivityLog  │ │  Settings    │ │  Announcements           │ │
 │  └──────────────┘ └──────────────┘ └──────────────────────────┘ │
 └─────────────────────────────────────────────────────────────────┘
 ```
@@ -59,9 +59,7 @@ This document describes the full-stack architecture of the Cybersecurity Club of
 ### Tech Stack
 - **Framework:** Next.js 16 with App Router and React 19
 - **Language:** TypeScript
-- **Styling:** Tailwind CSS v4 + Custom Glassmorphism/Cyberpunk design system
-- **Animations:** Framer Motion (micro-interactions, page transitions, section reveals)
-- **Icons:** Lucide React
+- **Styling:** Tailwind CSS v4, with the club's colours defined in `src/app/globals.css`
 - **Auth:** `@react-oauth/google` for Google OAuth client
 - **PDF Reports:** `jsPDF` + `jspdf-autotable` (client-side generation)
 
@@ -69,28 +67,32 @@ This document describes the full-stack architecture of the Cybersecurity Club of
 
 | Route | Description | Auth |
 |:---|:---|:---|
-| `/` | Home — Hero, Mission, Members preview, Featured Event, Gallery, Team DDMM showcase | Public |
-| `/members` | Full interactive members directory (Leadership, Leads, Core, Fresh Talent) | Public |
-| `/events` | Event listing and registration form | Public (registration requires login) |
-| `/dashboard` | Admin Command Center — overview metrics, live activity | Admin |
-| `/dashboard/events` | Event CRUD management | Admin |
-| `/dashboard/registrations` | View/filter all registrations, toggle attendance | Admin |
-| `/dashboard/members` | Member roster management (add, promote, visibility) | Super Admin |
-| `/dashboard/gd-management` | GD recruitment panel (randomize, evaluate, shortlist) | Admin |
-| `/dashboard/notifications` | Announcement banner management | Admin |
-| `/dashboard/activity` | Activity/audit log viewer | Admin |
-| `/dashboard/settings` | Club settings, API connection status | Admin |
+| `/` | Home: the open event, photos, what the club does, Team DDMM | Public |
+| `/members` | The club's members | Public |
+| `/events` | The open event, registration and past events | Public (registration requires sign-in) |
+| `/dashboard` | What needs attention, and how full the active event is | Admin |
+| `/dashboard/check-in` | Mark people present; keeps working through a bad connection | Admin |
+| `/dashboard/registrations` | Search, filter, export; payment status and emails | Admin |
+| `/dashboard/events` | Add, edit and cancel events | Admin |
+| `/dashboard/announcements` | Publish, hide and delete announcements | Admin |
+| `/dashboard/members` | Who can open the admin pages | Super Admin |
+| `/dashboard/settings` | Registration switch, spreadsheet link | Admin |
+| `/dashboard/activity` | Log of admin changes | Admin |
 
 ### Component Organization (`src/components/`)
 
 | Directory | Purpose |
 |:---|:---|
-| `background/` | Animated particle canvas (cyberpunk mesh backdrop) |
-| `hero/` | HeroSection with animated headlines, MomentsShowcase |
-| `layout/` | Navbar, Footer, ActiveEventPopup, AnnouncementBanner, GoogleAuthNoticeModal |
-| `providers/` | BackendWakeupProvider (pings backend on cold start) |
-| `sections/` | FeaturedEvent, GalleryPreview, MembersSection, MissionSection, TeamDDMMShowcase |
-| `transitions/` | SectionReveal (scroll-based Framer Motion reveal animations) |
+| `site/` | Header, footer, sign-in window, the logo's signal arcs, updates |
+| `events/` | Registration button, form and its state |
+| `admin/` | Everything under `/dashboard` |
+| `ui/` | Button, form fields, dialog |
+| `providers/` | `AuthProvider` (who is signed in) |
+
+### Loading and Saving in the Admin Pages
+
+- `lib/admin-store.ts` keeps loaded data in memory, so moving between pages shows it immediately and then refreshes it. It is never written to storage, and is emptied on sign-out.
+- `lib/attendance.ts` holds attendance marks until the server confirms them. Waiting marks (registration ID and roll number only) are also kept in the tab's session storage, so a refresh doesn't lose them.
 
 ---
 
@@ -156,9 +158,8 @@ Each domain has its own repository file that reads from/writes to a specific wor
 | `event.repository.ts` | Events | CRUD for events |
 | `registration.repository.ts` | Registrations | Create, read, filter, update attendance |
 | `member.repository.ts` | Members | Read, update roles/display, add members |
-| `gd.repository.ts` | GD Results | Team randomization, evaluation scoring, shortlisting |
 | `settings.repository.ts` | Settings | Read/update club configuration |
-| `activity.repository.ts` | Activity | Append audit log entries, read logs |
+| `activity.repository.ts` | ActivityLog | Append audit log entries, read logs |
 | `announcement.repository.ts` | Announcements | CRUD for announcement banners |
 | `googleSheets.client.ts` | — | Shared authenticated Sheets client singleton |
 
@@ -171,7 +172,7 @@ Each domain has its own repository file that reads from/writes to a specific wor
 | Transport | HTTPS | Enforced by Vercel |
 | Headers | Security headers | `helmet()` middleware |
 | CORS | Origin allowlist | Dynamic CORS with env-based allowed origins |
-| Rate Limiting | Global + scoped | `express-rate-limit` (100/15min global, 10/1min auth) |
+| Rate Limiting | Global + scoped | `express-rate-limit` (per 15 min: 400 per account, 1000 per IP; sign-in: 60 per min) |
 | Authentication | Google OAuth 2.0 + JWT | `google-auth-library` verification, custom JWT signing |
 | Authorization | Role-based guards | `requireAuth` and `requireRole()` middleware |
 | Input Validation | Schema validation | Zod schemas on request bodies |
@@ -187,13 +188,14 @@ Each domain has its own repository file that reads from/writes to a specific wor
 - **Framework Preset:** Next.js
 - **Build Command:** `npm run build`
 - **Output:** Static + Server-Side Rendered pages via Vercel Edge/Serverless
-- **Environment Variables:** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`
+- **Environment Variables:** `NEXT_PUBLIC_API_URL`, `NEXT_PUBLIC_GOOGLE_CLIENT_ID`, `NEXT_PUBLIC_CASHFREE_ENVIRONMENT`
 
 ### Backend (Vercel Serverless)
 - **Platform:** Vercel (deployed as serverless functions via `vercel.json`)
 - **Entry Point:** `api/index.ts` (rewrites all routes to `/api`)
+- **Region:** Mumbai (`bom1`), close to the people who use it
 - **Build:** TypeScript compiled at deploy time
-- **Environment Variables:** `PORT`, `NODE_ENV`, `SESSION_SECRET`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `SUPER_ADMIN_EMAILS`, `GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_SPREADSHEET_ID`
+- **Environment Variables:** `PORT`, `NODE_ENV`, `SESSION_SECRET`, `FRONTEND_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ADMIN_EMAILS`, `SUPER_ADMIN_EMAILS`, `GOOGLE_SERVICE_ACCOUNT`, `GOOGLE_SPREADSHEET_ID`, `CASHFREE_APP_ID`, `CASHFREE_SECRET_KEY`, `CASHFREE_ENVIRONMENT`, `BREVO_API_KEY`
 
 ### Environment Separation
 

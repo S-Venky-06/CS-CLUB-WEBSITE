@@ -15,7 +15,7 @@ This document outlines a phased implementation roadmap to optimize the performan
   - **Google Sheets Quotas:** Every transactional operation scans large ranges. Under burst traffic, this leads to 429 quota exhaustion and high response latencies.
 
 ## Explicit Scope and Preserved Behavior
-**CRITICAL REQUIREMENT:** The existing startup loader must remain **exactly as is**. Its visual design, animations, messages, timing, skip button, and session behavior are preserved. It will not be bypassed, shortened, or replaced.
+**Changed in December 2026:** this plan originally required the startup loader to stay exactly as it was. The loader has since been removed on purpose, because it hid every page until JavaScript and the backend had responded. Later mentions of it in this document no longer apply.
 
 The following functionality remains unchanged:
 - The site's visual identity, CSS animations, responsiveness, and accessibility.

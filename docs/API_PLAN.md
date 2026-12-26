@@ -28,8 +28,8 @@ Tokens are issued upon successful Google OAuth login via `POST /api/v1/auth/goog
 | Role | Access Level |
 |:---|:---|
 | `member` | Public + Registration endpoints |
-| `admin` | All member access + Admin Dashboard (events, registrations, GD, announcements, activity logs) |
-| `super_admin` | All admin access + Member management (add/promote/demote), GD team randomization/clearing, seed-protected operations |
+| `admin` | All member access + admin pages (events, registrations, check-in, announcements, settings, activity) |
+| `super_admin` | All admin access + Member management (add, rename, change role) |
 
 Role assignment priority:
 1. `SUPER_ADMIN_EMAILS` env var (highest)
@@ -59,8 +59,11 @@ Error responses follow the same format with `"success": false` and an appropriat
 
 | Scope | Window | Max Requests | Notes |
 |:---|:---|:---|:---|
-| Global | 15 minutes | 100 | Applies to all endpoints |
-| Auth routes | 1 minute | 10 | Scoped limiter on `/auth/*` to prevent brute-force |
+| Signed-in person | 15 minutes | 400 | Counted by account, because a whole campus can share one IP address |
+| Everyone else | 15 minutes | 1000 | Counted by IP address |
+| `POST /auth/google` | 1 minute | 60 | Counted by IP address |
+
+`/health` and `/webhooks` are not limited.
 
 Rate limit headers follow the `draft-8` standard. When exceeded, a `429 Too Many Requests` response is returned.
 
@@ -80,19 +83,20 @@ Rate limit headers follow the `draft-8` standard. When exceeded, a `429 Too Many
 
 #### `GET /api/v1/announcements`
 - **Description:** Lists all currently **active** public announcements (banners).
-- **Response:** Array of announcement objects `{ id, title, message, type, active, createdAt }`.
-- **Fallback:** Returns an empty array `[]` if the Announcements sheet is unavailable.
+- **Response:** Array of announcement objects `{ announcementId, title, message, type, active, createdAt }`.
+- **Caching:** Served from Vercel's edge for 60 seconds.
 
 #### `GET /api/v1/events/featured`
-- **Description:** Retrieves details of the featured/live event (hardcoded as `evt-01`).
-- **Response:** Event object `{ eventId, title, description, date, capacity, deadline, status }`.
-- **Error:** `404` if `evt-01` is not configured in Google Sheets.
+- **Description:** The event people can register for now: the first active event whose deadline hasn't passed, otherwise the first active one.
+- **Response:** `{ eventId, title, description, date, capacity, deadline, status, location, price, teamMin, teamMax, registrationOpen, placesLeft }`, or `null` when no event is active.
+- **Caching:** Served from Vercel's edge for 60 seconds, and cleared when an admin changes an event.
+
+#### `GET /api/v1/events/past`
+- **Description:** Events that are completed or cancelled.
 
 ---
 
 ### 🔐 Auth Endpoints (`/api/v1/auth`)
-
-All auth routes are protected by a scoped rate limiter (10 req/min).
 
 #### `POST /api/v1/auth/google`
 - **Description:** Authenticates a user via a Google OAuth ID token. Creates a server session and returns a JWT.
@@ -127,23 +131,29 @@ All registration routes require authentication (`requireAuth`).
     "eventId": "evt-01",
     "name": "Student Name",
     "phone": "9876543210",
-    "year": "3",
+    "year": "3rd Year",
     "section": "A",
     "branch": "CSE",
     "rollNumber": "21R11A0501",
-    "motivation": "I want to learn about cybersecurity.",
-    "projects": "Built a port scanner in Python",
-    "linkedin": "https://linkedin.com/in/example",
-    "tryhackme": "https://tryhackme.com/p/example",
-    "hackthebox": "https://app.hackthebox.com/profile/12345",
-    "otherComments": "Available on weekends"
+    "teamSize": 2,
+    "teamName": "Packet Pirates",
+    "teamMembers": [
+      {
+        "name": "Second Student",
+        "email": "second@example.com",
+        "phone": "9876543211",
+        "rollNumber": "21R11A0502",
+        "branch": "CSE",
+        "section": "A"
+      }
+    ]
   }
   ```
 - **Business Rules:**
-  1. Event must exist and have `status: "active"`.
-  2. Registration deadline must not have passed.
-  3. User must not already be registered for this event (duplicate check by email).
-  4. Event must not be at full capacity.
+  1. The event must be active, before its deadline, and registration must be switched on in Settings.
+  2. The team size must be within the event's `teamMin` and `teamMax`, and roll numbers must be unique.
+  3. The event must have a place left. A team takes one place, whatever its size.
+  4. Repeating the request after a completed registration returns the existing one.
 - **Response:** `201 Created` with the generated registration object (includes `registrationId`).
 
 #### `GET /api/v1/registrations/me`
@@ -193,8 +203,12 @@ All admin routes require `requireAuth` + `requireRole("admin")`. Some routes add
 
 | Method | Endpoint | Access | Description |
 |:---|:---|:---|:---|
+| `GET` | `/admin/summary` | admin | Active events with places, check-ins and unpaid counts, plus failed emails, from one read |
 | `GET` | `/admin/registrations` | admin | List all registrations across all events |
-| `PUT` | `/admin/registrations/:registrationId/attendance` | admin | Toggle attendance (present/absent) for a student |
+| `POST` | `/admin/attendance` | admin | Mark people present or absent, up to 100 at once (body: `{ marks: [{ registrationId, rollNumber, present }] }`). Safe to repeat. Returns `{ saved, unknown }` |
+| `PUT` | `/admin/registrations/:registrationId/payment-status` | admin | Change the recorded payment status (body: `{ status }`). Moves no money and sends no email |
+| `POST` | `/admin/registrations/:registrationId/resend-email` | admin | Send the confirmation again. Returns `502` if the email couldn't be sent |
+| `POST` | `/admin/registrations/resend-failed-emails` | admin | Send up to 15 confirmations that failed. Returns `{ sentIds, remaining, stopped }` |
 
 #### Member Management
 
@@ -229,19 +243,6 @@ All admin routes require `requireAuth` + `requireRole("admin")`. Some routes add
 | `PATCH` | `/admin/announcements/:id/active` | admin | Toggle announcement active/archived status |
 | `DELETE` | `/admin/announcements/:id` | admin | Permanently delete an announcement |
 
-#### GD (Group Discussion) Recruitment Panel
-
-| Method | Endpoint | Access | Description |
-|:---|:---|:---|:---|
-| `GET` | `/admin/gd/results` | admin | Fetch all GD results and team assignments |
-| `GET` | `/admin/gd/shortlist-round2` | admin | Fetch all Round 2 shortlisted candidates |
-| `POST` | `/admin/gd/randomize` | **super_admin** | Shuffle registered candidates into randomized GD teams (body: `{ targetTeamSize: number }`) |
-| `POST` | `/admin/gd/clear` | **super_admin** | Clear all GD teams and evaluations |
-| `POST` | `/admin/gd/assign-supervisors` | admin | Assign supervisor(s) to a GD team (body: `{ gdTeam, supervisors[] }`) |
-| `POST` | `/admin/gd/evaluate` | admin | Submit 5-criteria scores + comments for a candidate. Non-super_admins can only evaluate teams assigned to them. |
-| `POST` | `/admin/gd/shortlist-round2` | admin | Shortlist a candidate for Round 2 |
-| `POST` | `/admin/gd/unshortlist-round2` | admin | Remove a candidate from the Round 2 shortlist |
-
 ---
 
 ## Error Codes Reference
@@ -250,8 +251,10 @@ All admin routes require `requireAuth` + `requireRole("admin")`. Some routes add
 |:---|:---|:---|
 | `400` | Bad Request | Missing/invalid parameters, deadline passed, event at capacity |
 | `401` | Unauthorized | Missing or invalid Bearer token / session |
-| `403` | Forbidden | Insufficient role (e.g., admin trying super_admin action), not assigned as GD supervisor |
+| `403` | Forbidden | Insufficient role (e.g., admin trying super_admin action) |
 | `404` | Not Found | Event or registration ID does not exist |
 | `409` | Conflict | Duplicate registration or duplicate event ID |
+| `422` | Unprocessable | The request body failed validation |
 | `429` | Too Many Requests | Rate limit exceeded |
 | `500` | Internal Server Error | Google Sheets API failure or unhandled exception |
+| `502` | Bad Gateway | The email service refused the message |

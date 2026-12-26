@@ -45,9 +45,6 @@ export const env = {
   /** Google Sheets target spreadsheet ID */
   GOOGLE_SPREADSHEET_ID: process.env.GOOGLE_SPREADSHEET_ID || "",
 
-  /** ImgBB API Key for screenshot uploads */
-  IMGBB_API_KEY: process.env.IMGBB_API_KEY || "",
-
   /** Cashfree Payment Gateway */
   CASHFREE_APP_ID: process.env.CASHFREE_APP_ID || "",
   CASHFREE_SECRET_KEY: process.env.CASHFREE_SECRET_KEY || "",

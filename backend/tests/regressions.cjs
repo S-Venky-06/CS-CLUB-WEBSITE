@@ -158,14 +158,13 @@ test('confirmation email text cannot inject HTML', () => {
   assert.equal(escapeHtml('<img src=x> & "quoted"'), '&lt;img src=x&gt; &amp; &quot;quoted&quot;');
 });
 
-test('admin input rejects string booleans, unknown roles, and duplicate attendance', async () => {
+test('admin input rejects string booleans and unknown roles', async () => {
   memberRole = 'super_admin';
   const response = await call('/admin/members', { email: 'new@example.test', name: 'New', role: 'owner' });
   assert.equal(response.status, 422);
   for (const [path, method, body] of [
     ['/admin/settings', 'PATCH', { registrationOpen: 'false' }],
     ['/admin/announcements/ANN-1/active', 'PATCH', { active: 'false' }],
-    ['/admin/registrations/REG-1/attendance', 'PUT', { attendedMembers: ['R1', 'R1'] }],
   ]) {
     const result = await fetch(base + path, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${generateToken(user)}` }, body: JSON.stringify(body) });
     assert.equal(result.status, 422);

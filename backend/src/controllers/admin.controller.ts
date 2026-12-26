@@ -9,7 +9,6 @@ import {
 import {
   applyAttendanceMarks,
   findAllRegistrations,
-  updateAttendance,
   updatePaymentStatus
 } from "../repositories/registration.repository.js";
 import { eventSchema } from "../validators/event.schema.js";
@@ -229,37 +228,6 @@ export const getAdminRegistrations = asyncHandler(
   async (_req: Request, res: Response): Promise<void> => {
     const registrations = await findAllRegistrations();
     sendResponse(res, HttpStatus.OK, "Registrations retrieved successfully.", registrations);
-  },
-);
-
-/**
- * PUT /api/v1/admin/registrations/:registrationId/attendance
- * Toggles attendance for a student registration.
- */
-export const putAdminAttendance = asyncHandler(
-  async (req: Request, res: Response): Promise<void> => {
-    const { registrationId } = req.params as { registrationId: string };
-    const { attendedMembers } = req.body;
-
-    if (!registrationId || !Array.isArray(attendedMembers)) {
-      throw new ApiError(HttpStatus.BAD_REQUEST, "registrationId and attendedMembers array are required.");
-    }
-
-    const registration = (await findAllRegistrations()).find(item => item.registrationId === registrationId);
-    if (!registration) throw new ApiError(HttpStatus.NOT_FOUND, "Registration not found.");
-    const memberRolls = new Set([registration.rollNumber, ...(registration.teamMembers || []).map(member => member.rollNumber)]);
-    if (attendedMembers.some(roll => !memberRolls.has(roll))) {
-      throw new ApiError(HttpStatus.BAD_REQUEST, "Attendance must only include registered team members.");
-    }
-
-    await updateAttendance(registrationId, attendedMembers);
-
-    logActivity(req.session.user!.email, "UPDATE_ATTENDANCE", `Updated attendance members (${attendedMembers.length} present) for registration ${registrationId}`);
-
-    sendResponse(res, HttpStatus.OK, "Attendance updated successfully.", {
-      registrationId,
-      attendedMembers,
-    });
   },
 );
 

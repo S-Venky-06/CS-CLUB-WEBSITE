@@ -33,26 +33,23 @@
 
 The **Cybersecurity Club of GCET** is a student-driven technical community dedicated to advancing ethical hacking, capture-the-flag (CTF) competitions, reverse engineering, defensive cybersecurity, and secure software development.
 
-This web application serves as the club's central digital hub — featuring member showcases, event registrations, group discussion evaluations, administrative analytics, and automated PDF reporting.
+This website shows the club's events and members, takes registrations and payments, and gives the club's admins a place to run it all.
 
 ---
 
 ## ✨ Key Features
 
-- **⚡ Cyberpunk & Glassmorphic UI**: High-fidelity dark aesthetic engineered with smooth Framer Motion micro-interactions, cyber scanlines, and animated particle mesh backdrops.
-- **👥 Interactive Members Directory**:
-  - **Leadership**: Club President & Vice Presidents.
-  - **Team Leads**: Technical, Design, Logistics, Social Media & Operations Leads.
-  - **Core Members**: Dedicated technical operators and coordinators.
-  - **Fresh Talent**: Newly onboarded recruits and rising security associates.
-  - **Team DDMM (CTF)**: Tournament triumphs, national podium finishes, and competition history.
-- **🎟️ Real-Time Event Management**: Live workshop/hackathon registration flow with branch selection, roll number validation, and instant Google Sheets synchronization.
-  - **💳 Integrated Payments**: Automated Cashfree Payment Gateway integration for paid event registrations with secure webhook verification.
-- **📊 Admin Command Center**:
-  - **Dashboard Overview**: Metrics on registrations, branch distributions, and live activity streams.
-  - **GD Management System**: Evaluator interface for group discussions, candidate scoring, and shortlisting.
-  - **PDF Export Suite**: Instant branded `.pdf` generation for candidate lists and exportable reports using `jspdf` and `jspdf-autotable`.
-- **🔐 Google OAuth 2.0 Authentication**: Secure role-based administrative authentication.
+**For students**
+- The open event, its price, how many places are left and when registration closes.
+- Registration alone or as a team, with a team size set for each event. Answers are kept if the connection drops or the form is closed.
+- Google sign-in and Cashfree payments, with a confirmation email.
+- Pages that are readable before any JavaScript loads, for slow connections.
+
+**For admins** (`/dashboard`)
+- **Overview**: unpaid registrations, failed emails and how full the event is.
+- **Check-in**: search a roll number or name and mark people present. Marks made without a connection are saved when it returns.
+- **Registrations**: search and filters, payment status, confirmation emails, CSV and PDF downloads.
+- **Events, announcements, members, settings** and a log of every change.
 
 ---
 
@@ -66,25 +63,25 @@ This web application serves as the club's central digital hub — featuring memb
                                             ▼
                           ┌───────────────────────────────────┐
                           │   Next.js 16 App Router (Vercel)  │
-                          │   - Dynamic Cyber Components      │
-                          │   - Google OAuth Provider         │
-                          │   - Cashfree Payment Flow         │
+                          │   - Public and admin pages        │
+                          │   - Google sign-in                │
+                          │   - Cashfree checkout             │
                           └─────────────────┬─────────────────┘
                                             │ HTTPS REST API
                                             ▼
                           ┌───────────────────────────────────┐
                           │      Express + TypeScript API     │
-                          │   - Auth & Session Middleware     │
-                          │   - Verification Logic            │
-                          │   - Google Drive Upload           │
-                          │   - Rate Limiting & Winston Logs  │
+                          │   - Sign-in and admin roles       │
+                          │   - Payment verification          │
+                          │   - Confirmation emails (Brevo)   │
+                          │   - Rate limiting                 │
                           └─────────────────┬─────────────────┘
                                             │ Service Account JWT
                                             ▼
                           ┌───────────────────────────────────┐
                           │     Google Sheets API Database    │
-                          │   - Live Registrations Sheet      │
-                          │   - Evaluation & Audit Store      │
+                          │   - Events, registrations         │
+                          │   - Members, settings, activity   │
                           └───────────────────────────────────┘
 ```
 
@@ -95,9 +92,7 @@ This web application serves as the club's central digital hub — featuring memb
 ### Frontend
 - **Framework**: [Next.js 16 (Turbopack)](https://nextjs.org/) + [React 19](https://react.dev/)
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
-- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) + Custom Glassmorphism System
-- **Animations**: [Framer Motion](https://www.framer.com/motion/)
-- **Icons**: [Lucide React](https://lucide.dev/)
+- **Styling**: [Tailwind CSS v4](https://tailwindcss.com/), with the club's colours in `src/app/globals.css`
 - **Authentication**: [@react-oauth/google](https://www.npmjs.com/package/@react-oauth/google)
 - **Payments**: Cashfree Payment Gateway Integration
 - **PDF Generation**: [jsPDF](https://github.com/parallax/jsPDF) & [jspdf-autotable](https://github.com/simonbengtsson/jsPDF-AutoTable)
@@ -107,7 +102,7 @@ This web application serves as the club's central digital hub — featuring memb
 - **Language**: [TypeScript](https://www.typescriptlang.org/)
 - **Payments**: Cashfree PG SDK (`cashfree-pg`) with secure webhook verification
 - **Database & Storage**: [Google Sheets API v4](https://developers.google.com/sheets/api) via Google APIs Client Library
-- **Security & Utilities**: `cors`, `helmet`, `express-rate-limit`, `crypto`, `winston`, `dotenv`
+- **Security & Utilities**: `cors`, `helmet`, `express-rate-limit`, `zod`, `morgan`, `dotenv`
 
 ---
 
@@ -115,37 +110,24 @@ This web application serves as the club's central digital hub — featuring memb
 
 ```
 CS-CLUB/
-├── assets/                          # Static branding & documentation assets
-│   └── club-logo.png                # Official Cybersecurity Club Logo
-├── frontend/                        # Next.js web application
-│   ├── public/                      # Public media assets (members, logos, etc.)
-│   │   ├── members/                 # Member portraits (leadership, core, talent)
-│   │   ├── club-logo.png            # Club logo
-│   │   └── college-logo.png         # GCET college logo
-│   ├── src/
-│   │   ├── app/                     # App router pages (Home, Members, Events, Dashboard)
-│   │   ├── components/              # Reusable UI components
-│   │   │   ├── background/          # Animated particle canvas
-│   │   │   ├── dashboard/           # Admin dashboard modules & GD tables
-│   │   │   ├── layout/              # Navbar, Footer & Navigation
-│   │   │   └── sections/            # MembersSection, FeaturedEvent, TeamDDMMShowcase
-│   │   ├── lib/                     # API client utilities & report generators
-│   │   └── types/                   # Frontend TypeScript interfaces
-│   └── package.json
-├── backend/                         # Express.js API server
-│   ├── src/
-│   │   ├── config/                  # Google Sheets credentials & environment configs
-│   │   ├── controllers/             # Request handlers
-│   │   ├── middleware/              # Auth, validation, and error middlewares
-│   │   ├── repositories/            # Google Sheets data access layers
-│   │   ├── routes/                  # API route definitions
-│   │   ├── services/                # Business logic (Registrations, GD, Analytics)
-│   │   ├── utils/                   # Logger & helper functions
-│   │   └── server.ts                # Application entrypoint
-│   └── package.json
-├── docs/                            # Architecture & deployment docs
-├── README.md                        # Master repository documentation
-└── LICENSE                          # MIT License
+├── assets/                 # Images used by this README
+├── docs/                   # Architecture, API and deployment notes
+├── frontend/               # Next.js website
+│   ├── public/             # Logos, member photos, event photos, posters
+│   └── src/
+│       ├── app/(site)/     # Public pages
+│       ├── app/dashboard/  # Admin pages
+│       ├── components/     # site, events (registration), admin, ui (buttons, fields, dialogs)
+│       ├── content/        # Members, programmes, contact details, posters
+│       └── lib/            # API client, checkout, drafts, attendance, exports
+└── backend/                # Express API
+    ├── src/
+    │   ├── routes/         # Paths and access rules
+    │   ├── controllers/    # Request handling
+    │   ├── services/       # Registration, payment, email and capacity rules
+    │   ├── repositories/   # Google Sheets reads and writes
+    │   └── validators/     # Request checks
+    └── tests/
 ```
 
 ---
@@ -162,7 +144,7 @@ CS-CLUB/
 ### 1. Clone the Repository
 ```bash
 git clone https://github.com/S-Venky-06/CS-CLUB-WEBSITE.git
-cd CS-CLUB
+cd CS-CLUB-WEBSITE
 ```
 
 ---
@@ -178,6 +160,7 @@ Create a `.env.local` file inside the `frontend` directory:
 ```env
 NEXT_PUBLIC_API_URL=http://localhost:5000
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=your_google_client_id_here
+NEXT_PUBLIC_CASHFREE_ENVIRONMENT=SANDBOX
 ```
 
 Start the development server:
@@ -207,9 +190,20 @@ GOOGLE_CLIENT_ID=your_google_client_id_here
 GOOGLE_SPREADSHEET_ID=your_spreadsheet_id_here
 GOOGLE_SERVICE_ACCOUNT={"client_email":"service-account@project.iam.gserviceaccount.com","private_key":"-----BEGIN PRIVATE KEY-----\n...\n-----END PRIVATE KEY-----\n"}
 
-# Optional transactional email
-BREVO_API_KEY=your_brevo_api_key
+SUPER_ADMIN_EMAILS=you@example.com
 
+# Payments (use SANDBOX while testing)
+CASHFREE_APP_ID=your_cashfree_app_id
+CASHFREE_SECRET_KEY=your_cashfree_secret_key
+CASHFREE_ENVIRONMENT=SANDBOX
+
+# Optional: confirmation emails
+BREVO_API_KEY=your_brevo_api_key
+```
+
+For a new, empty spreadsheet, create the tabs and headings once:
+```bash
+npm run init-db
 ```
 
 Start the backend server:
@@ -217,6 +211,35 @@ Start the backend server:
 npm run dev
 ```
 The API server will listen at **[http://localhost:5000](http://localhost:5000)**.
+
+Run the tests with `npm test` in `backend`. They don't touch the spreadsheet or Cashfree. The development server does: it uses whichever spreadsheet is in `.env`, so point it at a copy.
+
+---
+
+## 🔧 Running the Site
+
+### Adding an event poster
+1. Put the image in `frontend/public`, ideally a WebP around 1200 px wide.
+2. Add a line to `eventPosters` in `frontend/src/content/club.ts`, using the event ID shown in the admin event form:
+   ```ts
+   export const eventPosters: Record<string, string> = {
+     "cyber-congress-6": "/cyber-congress-6.webp",
+   };
+   ```
+
+An event without a poster simply shows its details.
+
+### Updating the public Members page
+Edit `frontend/src/content/members.ts` and put photos in `frontend/public/members`. The admin Members page is separate: it only decides who can open the admin pages.
+
+### Removing Cashfree
+Free events never contact Cashfree. To drop it completely, first decide how paid events will be confirmed, then:
+
+1. **Finish open payments.** Set the price of active events to 0 and wait at least 30 minutes, so no order is still being paid.
+2. **Backend:** delete `services/cashfree.service.ts`, `routes/webhook.routes.ts` and the webhook handler. In `payment.controller.ts`, replace the paid branch of `createOrder` and all of `verifyPayment`; `confirmPayment()` in `registration.service.ts` can stay, since any payment method can call it. Remove the `CASHFREE_*` values from `config/environment.ts` and the raw-body handling for the webhook in `app.ts`.
+3. **Frontend:** delete `lib/checkout.ts` and `types/cashfree-js.d.ts`, then replace the `openCheckout` step in `components/events/useRegistration.ts`.
+4. **Wording:** update the last step of `RegistrationForm.tsx`, the cancel message in `components/admin/Events.tsx`, and the refund, terms and privacy pages.
+5. **Packages and settings:** uninstall `cashfree-pg` (backend) and `@cashfreepayments/cashfree-js` (frontend), then remove the Cashfree variables from both Vercel projects and the webhook from the Cashfree dashboard.
 
 ---
 

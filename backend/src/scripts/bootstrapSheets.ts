@@ -28,7 +28,7 @@ const spreadsheetId = env.GOOGLE_SPREADSHEET_ID;
 const requiredSheets = [
   {
     title: "Events",
-    headers: ["eventId", "title", "description", "date", "capacity", "deadline", "status", "location", "price"],
+    headers: ["eventId", "title", "description", "date", "capacity", "deadline", "status", "location", "price", "teamMin", "teamMax"],
   },
   {
     title: "Members",
@@ -39,7 +39,7 @@ const requiredSheets = [
     headers: [
       "registrationId", "eventId", "email", "name", "registeredAt",
       "phone", "year", "section", "branch", "rollNumber", "otherComments",
-      "attended", "paymentStatus", "transactionId", "teamSize", "teamMembers", "emailStatus",
+      "attended", "paymentStatus", "transactionId", "teamSize", "teamMembers", "emailStatus", "teamName",
     ],
   },
   {

@@ -101,14 +101,14 @@ After deploying, visit:
 |:---|:---|:---|
 | `NEXT_PUBLIC_API_URL` | The backend's production URL | `https://your-backend.vercel.app` |
 | `NEXT_PUBLIC_GOOGLE_CLIENT_ID` | Google OAuth Client ID (same as backend) | `651216...apps.googleusercontent.com` |
+| `NEXT_PUBLIC_CASHFREE_ENVIRONMENT` | Must match the backend's `CASHFREE_ENVIRONMENT` | `SANDBOX` or `PRODUCTION` |
 
 ### 3.3 Verify Deployment
 
-Visit your frontend URL. You should see the full Cyberpunk-themed homepage with:
-- Animated particle background
-- Hero section
-- Members showcase
-- Featured event section
+Visit your frontend URL. You should see the homepage with:
+- The open event, or a note that none is open
+- Photos from past events
+- What the club does, and Team DDMM
 
 ---
 
@@ -188,6 +188,6 @@ npm run init-db
 | CORS errors in browser console | Verify `FRONTEND_URL` env var includes the correct frontend origin (no trailing slash) |
 | Google Sheets API 403 | Ensure the service account email is added as an Editor to the spreadsheet |
 | OAuth login fails | Verify `GOOGLE_CLIENT_ID` matches between frontend and backend, and authorized origins include your domain |
-| Backend returns 503/504 on Vercel | Serverless function cold start. The `BackendWakeupProvider` on the frontend pings the backend to warm it up. Increase function memory if needed. |
+| Backend returns 503/504 on Vercel | Serverless function cold start. Opening an event page wakes the backend in the background, and public pages keep showing their last good copy. Increase function memory if needed. |
 | Session not persisting across requests | In production, ensure `SESSION_SECRET` is set and `trust proxy` is enabled (already configured in `app.ts`) |
 | Rate limit hit during development | The global limiter allows 100 requests per 15 minutes. Restart the dev server to reset. |

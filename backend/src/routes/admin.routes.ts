@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/index.js";
 import { validate } from "../validators/validate.js";
-import { memberSchema, memberDisplaySchema, attendanceSchema, attendanceMarksSchema, paymentStatusSchema,
+import { memberSchema, memberDisplaySchema, attendanceMarksSchema, paymentStatusSchema,
   announcementSchema, announcementActiveSchema, settingsSchema } from "../validators/admin.schema.js";
 import {
   getAdminEvents,
@@ -10,7 +10,6 @@ import {
   deleteAdminEvent,
   getAdminSummary,
   getAdminRegistrations,
-  putAdminAttendance,
   postAdminAttendanceMarks,
   postAdminResendFailedEmails,
   putAdminPaymentStatus,
@@ -45,7 +44,6 @@ router.delete("/events/:eventId", deleteAdminEvent);
 
 // Registration routes
 router.get("/registrations", getAdminRegistrations);
-router.put("/registrations/:registrationId/attendance", validate(attendanceSchema), putAdminAttendance);
 router.put("/registrations/:registrationId/payment-status", validate(paymentStatusSchema), putAdminPaymentStatus);
 router.post("/attendance", validate(attendanceMarksSchema), postAdminAttendanceMarks);
 router.post("/registrations/resend-failed-emails", postAdminResendFailedEmails);

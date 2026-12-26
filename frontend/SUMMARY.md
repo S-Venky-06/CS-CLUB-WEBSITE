@@ -1,3 +1,5 @@
+> This describes the first version of the site and is kept for history. The design, pages and components have since been replaced; see [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md).
+
 # Cybersecurity Club Website — Phase 1 Project Summary
 
 Here is a summary of all changes, component structures, and custom modifications implemented for the **Geethanjali Cybersecurity Club** premium landing page.

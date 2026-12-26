@@ -160,45 +160,6 @@ export async function findAllRegistrations(): Promise<Registration[]> {
     .map(parseRegistrationRow);
 }
 
-/**
- * Updates the attendance status cell for a specific registration.
- * Column L is 'attended'.
- */
-export async function updateAttendance(
-  registrationId: string,
-  attendedMembers: string[],
-): Promise<void> {
-  const sheets = getSheetsClient();
-
-  // 1. Fetch current rows to locate row index
-  const response = await sheets.spreadsheets.values.get({
-    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-    range: "Registrations!A2:L10000",
-  });
-
-  const rows = response.data.values;
-  if (!rows || rows.length === 0) {
-    throw new Error("Registration not found.");
-  }
-
-  const index = rows.findIndex((row: any[]) => row[0] === registrationId);
-  if (index === -1) {
-    throw new Error("Registration not found.");
-  }
-
-  const rowIndex = index + 2; // Range A2 starts at index 0, so target row is index + 2
-
-  // 2. Write member roll numbers back to Column L of that row
-  await sheets.spreadsheets.values.update({
-    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-    range: `Registrations!L${rowIndex}`,
-    valueInputOption: "RAW",
-    requestBody: {
-      values: [[JSON.stringify(attendedMembers)]],
-    },
-  });
-}
-
 export interface AttendanceMark {
   registrationId: string;
   rollNumber: string;

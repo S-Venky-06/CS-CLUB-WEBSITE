@@ -15,21 +15,7 @@
   --color-ok: #7FD6A4;
   --color-bad: #FF9C8F;
 
-  /* Older names, still used by the admin pages. */
-  --color-background: #24102F;
-  --color-foreground: #F7F1FA;
-  --color-surface: #351A45;
-  --color-primary: #D3B2E6;
-  --color-secondary: #54276A;
-  --color-accent: #F47820;
-  --color-cyan: #E3A5CC;
-  --color-muted: #C3AFCF;
-  --color-glass-border: #533266;
-  --color-glass-border-hover: #9A7BAE;
-
   --font-sans: "Rupee", var(--font-encode), system-ui, sans-serif;
-  --font-heading: var(--font-sans);
-  --font-body: var(--font-sans);
 }
 
 /* The web font keeps ₹ in a separate 38 KB file. Every phone already has the sign. */

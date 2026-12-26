@@ -10,10 +10,6 @@ export const memberSchema = memberDisplaySchema.extend({
   name: z.string().trim().min(1).max(100),
   role: z.enum(["member", "admin", "super_admin"]),
 });
-export const attendanceSchema = z.object({
-  attendedMembers: z.array(z.string().trim().min(1).max(20)).max(4)
-    .refine(values => new Set(values).size === values.length, "Attendance must not contain duplicate roll numbers."),
-});
 export const attendanceMarksSchema = z.object({
   marks: z.array(z.object({
     registrationId: z.string().trim().min(1).max(100),
