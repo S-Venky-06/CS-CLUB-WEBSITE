@@ -5,6 +5,8 @@ export interface Member {
   /** Plays in Team DDMM, the club CTF team. */
   ddmm?: boolean;
   image: string;
+  /** Which part of a tall photo to show, when the top isn't the right part. */
+  crop?: string;
   linkedin?: string;
   instagram?: string;
 }
@@ -57,6 +59,7 @@ const leads: Member[] = [
     role: "Social Media Head",
     note: "Outreach & Social Media Handler",
     image: "/members/lead_social1.png",
+    crop: "50% 45%",
     linkedin: "https://www.linkedin.com/in/atragada-vikramaditya-026697303/",
     instagram: "https://www.instagram.com/vikramaditya.atragada?igsh=MWsxdDI0aDhudnlxcg%3D%3D",
   },

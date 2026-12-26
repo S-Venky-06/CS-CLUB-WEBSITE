@@ -2,6 +2,7 @@
 
 /* ===== Theme: colours sampled from the club logo ===== */
 @theme inline {
+  --color-night: #150719; /* Darkest, behind the big scenes */
   --color-ink: #24102F;
   --color-raised: #351A45;
   --color-violet: #54276A;

@@ -3,7 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import Button from "@/components/ui/Button";
 import { DDMM_URL } from "@/content/club";
@@ -16,12 +16,20 @@ const links = [
   { label: "About", href: "/#about" },
 ];
 
+function onScroll(notify: () => void) {
+  window.addEventListener("scroll", notify, { passive: true });
+  return () => window.removeEventListener("scroll", notify);
+}
+const nearTop = () => window.scrollY < window.innerHeight * 0.35;
+
 export default function Header({ announcements }: { announcements: Announcement[] }) {
   const { user, loading, logout, openSignIn } = useAuth();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const header = useRef<HTMLElement>(null);
   const unread = useUnread(announcements);
+  // On the home page the header floats over the lock, and turns solid once scrolling starts.
+  const floating = useSyncExternalStore(onScroll, nearTop, () => true) && pathname === "/" && !menuOpen;
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   useEffect(() => {
@@ -56,8 +64,8 @@ export default function Header({ announcements }: { announcements: Announcement[
   );
 
   return (
-    <header ref={header} className="sticky top-0 z-30 border-b border-rule bg-ink">
-      <div className="page flex min-h-16 items-center gap-2">
+    <header ref={header} className={`sticky top-0 z-30 border-b transition-colors duration-300 ${pathname === "/" ? "-mb-[65px]" : ""} ${floating ? "border-transparent" : "border-rule bg-ink"}`}>
+      <div className={`${pathname === "/" ? "wide" : "page"} flex min-h-16 items-center gap-2`}>
         <a href="https://www.gcet.edu.in" target="_blank" rel="noopener noreferrer" aria-label="GCET college website" className="shrink-0 rounded bg-white p-0.5">
           <Image src="/college-mark.webp" alt="" width={32} height={36} className="h-9 w-auto" />
         </a>

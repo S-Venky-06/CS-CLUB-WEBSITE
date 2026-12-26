@@ -1,0 +1,574 @@
+/* The home page's scenes. `--p` is how far a scene has travelled, from 0 to 1. Scrolling sets it on
+   the parts that move. It starts at 1, the finished state, for people without scripts or with reduced
+   motion. It isn't inherited, so changing it restyles one element and not everything inside it. */
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
+.home {
+  background-color: var(--color-night);
+  overflow-x: clip;
+}
+
+.wide {
+  width: 100%;
+  max-width: 96rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.125rem, 4.5vw, 4.5rem);
+}
+
+.press {
+  transition: transform 0.15s, background-color 0.15s, color 0.15s;
+}
+
+.press:active {
+  transform: scale(0.96);
+}
+
+/* Headings arrive narrow and spread out to full width. A transform, so lines never re-wrap. */
+.stretch-in {
+  font-stretch: 125%;
+  transform: scaleX(calc(0.62 + 0.38 * var(--p)));
+  transform-origin: 0 50%;
+}
+
+/* ---------- 1. The lock ---------- */
+.lock-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: clip;
+}
+
+.lock-glow {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    radial-gradient(60rem 46rem at 26% 44%, #4b1a5c 0%, rgb(60 20 78 / 0.5) 38%, transparent 70%),
+    radial-gradient(50rem 30rem at 96% 100%, rgb(122 29 92 / 0.45), transparent 70%);
+}
+
+.lock-layout {
+  display: grid;
+  grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  min-height: 100svh;
+  padding: 4.25rem clamp(1.125rem, 4.5vw, 4.5rem) 6rem;
+}
+
+.lock-anchor {
+  position: relative;
+  align-self: center;
+  justify-self: center;
+  width: clamp(11rem, 100svh - 25.5rem, 112vw);
+  aspect-ratio: 1;
+  margin: -0.5rem -50vw;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.lock-anchor:active {
+  cursor: grabbing;
+}
+
+.lock-scene[data-open] .lock-anchor {
+  cursor: default;
+}
+
+.lock-still {
+  position: absolute;
+  inset: 0;
+  transform-origin: 50% 53.5%;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+
+.lock-anchor[data-drawn] .lock-still {
+  opacity: 0;
+}
+
+/* Out of sight, but there for arrow keys and screen readers. */
+.lock-slider {
+  position: absolute;
+  left: 50%;
+  top: 53.5%;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.lock-anchor:has(.lock-slider:focus-visible) {
+  outline: 3px solid var(--color-paper);
+  outline-offset: -4px;
+  border-radius: 50%;
+}
+
+.lock-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.35s;
+}
+
+.lock-canvas[data-drawn] {
+  opacity: 1;
+}
+
+.lock-title {
+  display: grid;
+  font-size: clamp(3rem, min(17vw, 10.5svh), 6.5rem);
+  font-weight: 900;
+  font-stretch: 100%;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+}
+
+.lock-title > span {
+  grid-area: 1 / 1;
+  transition: opacity 0.25s, transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1), font-stretch 0.6s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.lock-title-open {
+  opacity: 0;
+  color: var(--color-orange);
+  font-stretch: 75%;
+}
+
+.lock-scene[data-open] .lock-title-shut {
+  opacity: 0;
+}
+
+.lock-scene[data-open] .lock-title-open {
+  opacity: 1;
+  color: #ffb27a;
+  font-stretch: 112%;
+  transition-delay: 0.12s;
+}
+
+.lock-strip {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding: 0.9rem clamp(1.125rem, 4.5vw, 4.5rem);
+  border-top: 1px solid rgb(247 241 250 / 0.18);
+  background-color: rgb(21 7 25 / 0.82);
+}
+
+.lock-photo {
+  position: relative;
+  min-height: 100svh;
+}
+
+.lock-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(rgb(21 7 25 / 0.15) 20%, rgb(21 7 25 / 0.88));
+}
+
+.lock-photo-words {
+  position: absolute;
+  z-index: 1;
+  inset: auto 0 0;
+  padding: 0 clamp(1.125rem, 4.5vw, 4.5rem) clamp(2.5rem, 9svh, 6rem);
+}
+
+.lock-title-next {
+  max-width: 13ch;
+  font-size: clamp(3.2rem, 11.5vw, 11rem);
+  font-weight: 900;
+  font-stretch: 125%;
+  line-height: 0.86;
+  letter-spacing: -0.04em;
+}
+
+.lock-rim {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 400px;
+  height: 400px;
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  will-change: transform;
+  box-shadow: 0 0 70px 26px rgb(244 120 32 / 0.85), inset 0 0 40px 8px rgb(255 178 122 / 0.9);
+}
+
+/* Once scripts run, the first screen holds still while scrolling flies through the keyhole. */
+.lock-scene[data-flying] {
+  height: 380svh;
+}
+
+.lock-scene[data-flying] .lock-stage {
+  position: sticky;
+  top: 0;
+  height: 100svh;
+}
+
+.lock-scene[data-flying] .lock-photo {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  clip-path: circle(0);
+  z-index: 2;
+}
+
+.lock-scene[data-flying] .lock-photo img {
+  will-change: transform;
+}
+
+.lock-scene[data-flying] .lock-rim {
+  z-index: 3;
+}
+
+.lock-photo-words {
+  opacity: var(--p);
+  transform: scaleX(calc(0.62 + 0.38 * var(--p)));
+  transform-origin: 0 50%;
+}
+
+@media (min-width: 40rem) and (max-width: 63.99rem) and (orientation: portrait) {
+  .lock-anchor {
+    width: clamp(11rem, 100svh - 31rem, 100vw);
+  }
+}
+
+@media (min-width: 64rem), (min-width: 34rem) and (orientation: landscape) {
+  .lock-layout {
+    grid-template: 1fr / minmax(0, 1.02fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 1rem;
+    padding-block: 4rem 5.5rem;
+  }
+
+  .lock-anchor {
+    width: min(50vw, 92svh);
+    margin: 0 -2rem 0 -3rem;
+  }
+
+  .lock-title {
+    font-size: clamp(3rem, min(9.6vw, 18svh), 11rem);
+  }
+}
+
+/* A phone held sideways */
+@media (min-width: 34rem) and (max-height: 30rem) {
+  .lock-layout {
+    padding-block: 4.1rem 4.75rem;
+  }
+
+  .lock-anchor {
+    width: calc(100svh - 7rem);
+  }
+
+  .lock-words p {
+    margin-top: 0.5rem;
+    font-size: 1rem;
+    line-height: 1.35;
+  }
+
+  .lock-words p > span:not([role]) {
+    display: none;
+  }
+
+  .lock-strip {
+    padding-block: 0.6rem;
+  }
+}
+
+/* ---------- 3. The open event ---------- */
+.dial {
+  will-change: transform;
+  transform: rotate(calc((var(--p) - 1) * 90deg));
+}
+
+.tilt {
+  perspective: 60rem;
+  width: 100%;
+  max-width: 24rem;
+}
+
+.tilt-card {
+  transform: rotate(calc((1 - var(--p)) * -14deg + 2deg)) rotateX(calc(var(--ty, 0) * -18deg)) rotateY(calc(var(--tx, 0) * 22deg));
+  transition: transform 0.2s ease-out;
+  box-shadow: 0 2.5rem 4rem -1rem rgb(36 16 47 / 0.55);
+  border-radius: 0.5rem;
+}
+
+/* ---------- 4. What we run ---------- */
+.panel {
+  display: grid;
+  align-items: center;
+  overflow: clip;
+}
+
+.panel-grid {
+  display: grid;
+  align-items: center;
+  gap: 3rem 4rem;
+  padding-block: 5.5rem;
+}
+
+@media (min-width: 64rem) {
+  .panel-grid {
+    grid-template-columns: 1.1fr 1fr;
+  }
+}
+
+/* Panels slide over each other, but only where a whole panel fits on the screen. */
+@media (min-width: 64rem) and (min-height: 44rem) and (prefers-reduced-motion: no-preference) {
+  .panel {
+    position: sticky;
+    top: 0;
+    min-height: 100svh;
+  }
+}
+
+.packets {
+  position: relative;
+  display: grid;
+  gap: clamp(0.5rem, 1vw, 0.85rem);
+  overflow: clip;
+  mask-image: linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+}
+
+.packet-lane {
+  display: flex;
+  width: 200%;
+  height: clamp(1.1rem, 2.2vw, 1.9rem);
+  animation: stream 18s linear infinite;
+}
+
+.packet-lane i {
+  flex: none;
+  margin-right: 1%;
+  border-radius: 0.3rem;
+  background-color: #7b4796;
+}
+
+.packet-lane:nth-child(3n + 2) i {
+  background-color: var(--color-magenta);
+}
+
+.packet-bad,
+.packet-sight {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: clamp(5.5rem, 11vw, 9rem);
+  height: clamp(1.1rem, 2.2vw, 1.9rem);
+  margin-left: calc(clamp(5.5rem, 11vw, 9rem) / -2);
+  margin-top: calc(clamp(1.1rem, 2.2vw, 1.9rem) / -2);
+}
+
+.packet-bad i {
+  display: block;
+  height: 100%;
+  border-radius: 0.3rem;
+  background-color: var(--color-orange);
+  box-shadow: 0 0 0 0.6rem var(--color-night);
+}
+
+.packet-sight {
+  outline: 3px solid var(--color-paper);
+  outline-offset: 0.55rem;
+  border-radius: 0.2rem;
+}
+
+.packet-sight b {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 1rem);
+  transform: translateX(-50%);
+  padding: 0.15rem 0.7rem;
+  border-radius: 0.25rem;
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .packet-bad {
+    animation: caught 6s linear infinite;
+  }
+
+  .packet-sight {
+    animation: sight 6s linear infinite;
+  }
+
+  .maze-way {
+    stroke-dasharray: 1 1;
+    stroke-dashoffset: calc(1 - clamp(0, (var(--p) - 0.35) * 1.6, 1));
+  }
+
+  .maze {
+    will-change: transform;
+    transform: rotate(calc((1 - var(--p)) * -70deg));
+  }
+
+  .dots-lit {
+    clip-path: inset(0 0 calc(var(--p) * 100%) 0);
+  }
+
+  .faces li::before {
+    animation: reveal 19s ease-in-out infinite;
+    animation-delay: inherit;
+  }
+
+  .end-lock img {
+    transform: rotate(calc((1 - var(--p)) * 25deg)) scale(calc(0.8 + 0.2 * var(--p)));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .packet-lane {
+    animation: none;
+  }
+
+  .dots-lit {
+    display: none;
+  }
+}
+
+@keyframes stream {
+  from { transform: translateX(-50%); }
+  to { transform: translateX(0); }
+}
+
+@keyframes caught {
+  0% { transform: translateX(-26rem); opacity: 1; }
+  38%, 72% { transform: none; opacity: 1; }
+  78%, 100% { transform: scaleY(0); opacity: 0; }
+}
+
+@keyframes sight {
+  0%, 30% { transform: scale(1.9); opacity: 0; }
+  40%, 72% { transform: none; opacity: 1; }
+  80%, 100% { transform: scale(1.1); opacity: 0; }
+}
+
+/* ---------- Shastra's game ---------- */
+.fake-card {
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  border-radius: 1.25rem;
+  background-color: #e2d2ec;
+}
+
+/* ---------- 5. Photos ---------- */
+.photo-strip {
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(0.75rem, 2vw, 1.75rem);
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-inline: clamp(1.125rem, 4.5vw, 4.5rem);
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+  cursor: grab;
+}
+
+.photo-strip[data-held] {
+  cursor: grabbing;
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.photo-strip li {
+  flex: none;
+  width: min(82vw, 58rem, 105svh);
+  scroll-snap-align: center;
+}
+
+.photo-strip .photo-short {
+  width: min(68vw, 38rem, 75svh);
+}
+
+.photo-strip img {
+  width: 100%;
+  height: auto;
+  border-radius: 0.75rem;
+}
+
+.photo-strip figcaption {
+  margin-top: 0.75rem;
+  color: var(--color-haze);
+}
+
+/* ---------- 6. The people ---------- */
+.faces {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.faces li {
+  position: relative;
+  isolation: isolate;
+  aspect-ratio: 4 / 5;
+  overflow: clip;
+  background-color: var(--color-violet);
+}
+
+/* Colours the photo violet to magenta. Taking it away brings the real photo back. */
+.faces li::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(200deg, #5d3b74, #84385f);
+  mix-blend-mode: color;
+  transition: opacity 0.35s;
+}
+
+.faces li::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(rgb(54 16 72 / 0.18) 40%, rgb(21 7 25 / 0.88));
+}
+
+.faces span {
+  position: absolute;
+  inset: auto 0 0;
+  z-index: 2;
+  padding: 0.6rem 0.75rem;
+  font-size: clamp(0.8rem, 1.2vw, 1.05rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.faces img {
+  transition: transform 0.5s cubic-bezier(0.2, 0.9, 0.2, 1);
+}
+
+.faces li:is(:hover, :active)::before {
+  opacity: 0;
+  animation: none;
+}
+
+.faces li:is(:hover, :active) img {
+  transform: scale(1.06);
+}
+
+@keyframes reveal {
+  0%, 10%, 100% { opacity: 1; }
+  2%, 8% { opacity: 0; }
+}
+
+@media (min-width: 64rem) {
+  .faces {
+    grid-template-columns: repeat(7, 1fr);
+  }
+}
