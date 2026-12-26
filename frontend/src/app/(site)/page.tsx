@@ -20,7 +20,7 @@ const stats = [
 
 export default async function HomePage() {
   const event = await getOpenEvent();
-  const open = event && !closedReason(event, null) ? event : null;
+  const open = event && !closedReason(event) ? event : null;
   const button = buttonClass("main", "normal", "shrink-0 sm:min-h-13 sm:px-7 sm:text-lg");
 
   return (

@@ -40,7 +40,7 @@ This website shows the club's events and members, takes registrations and paymen
 ## ✨ Key Features
 
 **For students**
-- The open event, its price, how many places are left and when registration closes.
+- The open event, its price, how many places are left and the closing date. Registration stays open until an admin marks the event finished.
 - Registration alone or as a team, with a team size set for each event. Answers are kept if the connection drops or the form is closed.
 - Google sign-in and Cashfree payments, with a confirmation email.
 - Pages that are readable before any JavaScript loads, for slow connections.

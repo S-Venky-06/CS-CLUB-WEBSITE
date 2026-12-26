@@ -40,7 +40,7 @@ export default function Settings() {
     setBusy(false);
     if (reply.error !== undefined) return toast(reply.error, "problem");
     keep(reply.data);
-    toast(open ? "Registration is off. The website shows it within a minute." : "Registration is on. The website shows it within a minute.");
+    toast(open ? "Registration is off. The website updates in a few seconds." : "Registration is on. The website updates in a few seconds.");
   }
 
   return (
@@ -57,7 +57,7 @@ export default function Settings() {
         <section aria-labelledby="registration" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 glass-prominent glass-line p-5 sm:p-7">
           <div className="max-w-md">
             <h2 id="registration" className="text-xl">Registration is {open ? "on" : "off"}</h2>
-            <p className="mt-1 text-haze">{open ? "People can sign up for the active event until its places or time run out." : "Nobody can sign up or pay, even if an event is active."}</p>
+            <p className="mt-1 text-haze">{open ? "People can sign up for the active event until it is full or you mark it finished." : "Nobody can sign up or pay, even if an event is active."}</p>
           </div>
           <Button variant={open ? "danger" : "main"} busy={busy} disabled={!reachable} onClick={() => void toggle()}>
             {open ? "Turn registration off" : "Turn registration on"}

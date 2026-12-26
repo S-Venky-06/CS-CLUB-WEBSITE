@@ -19,28 +19,20 @@ export default function RegisterPanel({ event }: { event: OpenEvent | null }) {
     useRegistration(event?.eventId ?? null);
   const [form, setForm] = useState<{ start: Draft; atReview: boolean } | null>(null);
   const [showDetails, setShowDetails] = useState(false);
-  const [now, setNow] = useState<number | null>(null);
   /** An order named in the address, still to be checked. */
   const [returned, setReturned] = useState<string | null>(null);
 
-  // Closes registration on time even if the page has been open for a while.
   useEffect(() => {
-    const tick = () => setNow(Date.now());
     const first = setTimeout(() => {
-      tick();
       // Banking apps can send people back here with the order in the address.
       const orderId = new URLSearchParams(window.location.search).get("order_id");
       if (!orderId) return;
       setReturned(orderId);
       window.history.replaceState(null, "", window.location.pathname);
     }, 0);
-    const timer = setInterval(tick, 30_000);
     // Wakes the server while the person reads, so their first click isn't the slow one.
     void fetch(`${API_URL}/api/v1/health`).catch(() => undefined);
-    return () => {
-      clearTimeout(first);
-      clearInterval(timer);
-    };
+    return () => clearTimeout(first);
   }, []);
 
   const signedIn = Boolean(user);
@@ -84,11 +76,11 @@ export default function RegisterPanel({ event }: { event: OpenEvent | null }) {
   const checking = phase === "checking" && !form;
   const waitingToSignIn = !loading && !user && returned;
 
-  const reason = event && closedReason(event, now);
+  const reason = event && closedReason(event);
   const done = registration && isComplete(registration);
   const unpaid = registration && !done && registration.paymentStatus === "PENDING";
   // Someone with an unpaid attempt may still hold a place in an event that looks full.
-  const holdsPlace = unpaid && event && event.placesLeft <= 0 && !closedReason({ ...event, placesLeft: 1 }, now);
+  const holdsPlace = unpaid && event && event.placesLeft <= 0 && !closedReason({ ...event, placesLeft: 1 });
 
   return (
     <div>

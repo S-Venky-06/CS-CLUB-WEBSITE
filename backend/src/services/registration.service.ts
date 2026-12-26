@@ -40,12 +40,9 @@ export async function checkRegistration(
   if (!settings.registrationOpen) {
     throw new ApiError(HttpStatus.BAD_REQUEST, "Registrations are currently closed.");
   }
+  // The closing date is only shown to people. Registration ends when an admin marks the event finished.
   if (event.status !== "active") {
     throw new ApiError(HttpStatus.BAD_REQUEST, "Registrations are not active for this event.");
-  }
-  const deadline = Date.parse(event.deadline);
-  if (!Number.isFinite(deadline) || Date.now() >= deadline) {
-    throw new ApiError(HttpStatus.BAD_REQUEST, "Registration deadline for this event has passed.");
   }
   if (isEventFull(registrations, event, email)) {
     throw new ApiError(HttpStatus.BAD_REQUEST, "This event is at full capacity.");

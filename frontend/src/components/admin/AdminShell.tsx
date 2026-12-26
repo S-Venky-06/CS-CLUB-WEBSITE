@@ -2,13 +2,14 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import PageTransition from "@/components/site/PageTransition";
 import Button, { buttonClass } from "@/components/ui/Button";
 import { readUnsaved, readUnsavedOnServer, save, startSaving, subscribeUnsaved } from "@/lib/attendance";
 import { ToastProvider } from "./Toast";
+import { WEBSITE_UPDATED } from "./website";
 
 // Each icon is one drawing from Lucide (ISC licence), kept here so the public pages don't download them.
 const links = [
@@ -25,10 +26,18 @@ const links = [
 export default function AdminShell({ children }: { children: ReactNode }) {
   const { user, loading, logout, openSignIn } = useAuth();
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
   const isAdmin = user?.role === "admin" || user?.role === "super_admin";
 
   useEffect(() => (isAdmin ? startSaving() : undefined), [isAdmin]);
+
+  // Forgets the public pages this browser already loaded, so "Go to the website" shows the change.
+  useEffect(() => {
+    const forget = () => router.refresh();
+    window.addEventListener(WEBSITE_UPDATED, forget);
+    return () => window.removeEventListener(WEBSITE_UPDATED, forget);
+  }, [router]);
 
   if (!user && loading) {
     return (

@@ -18,7 +18,7 @@ export default async function SiteShell({ children }: { children: ReactNode }) {
       <Header announcements={announcements} />
       {/* Clipped at the sides: anything that turns or tilts must not make the page wider than a phone. */}
       <PageTransition className="flex flex-1 flex-col overflow-x-clip">
-        {event && !closedReason(event, null) && <EventBar title={event.title} />}
+        {event && !closedReason(event) && <EventBar title={event.title} />}
         <main id="main-content">{children}</main>
         <Footer />
       </PageTransition>

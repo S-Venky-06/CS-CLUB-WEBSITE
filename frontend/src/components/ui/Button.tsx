@@ -19,7 +19,7 @@ const sizes: Record<Size, string> = {
 
 /** Also used on links, so a link and a button that look alike share one definition. */
 export function buttonClass(variant: Variant = "main", size: Size = "normal", extra = "") {
-  return `inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${extra}`;
+  return `press inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl font-bold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${variants[variant]} ${sizes[size]} ${extra}`;
 }
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {

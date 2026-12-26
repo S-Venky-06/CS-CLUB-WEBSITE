@@ -3,6 +3,7 @@
 import Link from "next/link";
 import SignalArcs from "@/components/site/SignalArcs";
 import { buttonClass } from "@/components/ui/Button";
+import { useState } from "react";
 import { formatDayTime, type ClubEvent } from "@/lib/events";
 import { Loading, PageHead, Stale } from "./parts";
 import ResendFailed from "./ResendFailed";
@@ -18,10 +19,12 @@ interface Summary {
 
 export default function Overview() {
   const { data, error, reload } = useAdminData<Summary>("/admin/summary");
+  const [now] = useState(() => Date.now());
   if (!data) return <><PageHead title="Overview" /><Loading error={error} onRetry={reload} /></>;
 
   const unpaid = data.activeEvents.filter((event) => event.unpaid > 0);
-  const nothing = data.registrationOpen && data.failedEmails === 0 && unpaid.length === 0;
+  const overdue = data.activeEvents.filter((event) => Date.parse(event.deadline) <= now);
+  const nothing = data.registrationOpen && data.failedEmails === 0 && unpaid.length === 0 && overdue.length === 0;
 
   return (
     <>
@@ -45,6 +48,11 @@ export default function Overview() {
                 <Link href="/dashboard/settings" className={buttonClass("quiet", "small")}>Open settings</Link>
               </Item>
             )}
+            {overdue.map((event) => (
+              <Item key={`overdue-${event.eventId}`} text={`${event.title} is past its closing date but still takes registrations. Mark it finished to stop them.`}>
+                <Link href="/dashboard/events" className={buttonClass("quiet", "small")}>Open events</Link>
+              </Item>
+            ))}
             {unpaid.map((event) => (
               <Item key={event.eventId} text={`${event.unpaid} unpaid ${event.unpaid === 1 ? "registration" : "registrations"} for ${event.title}.`}>
                 <Link href={`/dashboard/registrations?event=${encodeURIComponent(event.eventId)}&payment=unpaid`} className={buttonClass("quiet", "small")}>See who</Link>
@@ -75,7 +83,7 @@ export default function Overview() {
                 <Fact label="Places taken" value={`${event.placesTaken} of ${event.capacity}`} />
                 <Fact label="Confirmed" value={`${event.registered} ${event.registered === 1 ? "registration" : "registrations"}, ${event.people} ${event.people === 1 ? "person" : "people"}`} />
                 <Fact label="Checked in" value={`${event.present} of ${event.people}`} />
-                <Fact label="Registration closes" value={formatDayTime(event.deadline)} />
+                <Fact label="Closing date" value={formatDayTime(event.deadline)} />
               </dl>
               <div className="mt-5 flex flex-wrap gap-3">
                 <Link href={`/dashboard/check-in?event=${encodeURIComponent(event.eventId)}`} className={buttonClass("main")}>Start check-in</Link>

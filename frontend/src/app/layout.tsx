@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Space_Grotesk } from "next/font/google";
 import { AuthProvider } from "@/components/providers/AuthProvider";
+import PressLight from "@/components/site/PressLight";
 import "./globals.css";
 
 // One file each, covering every weight. They load after the styles, so on a slow connection the text appears sooner.
@@ -39,6 +40,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
           Skip to main content
         </a>
         <AuthProvider>{children}</AuthProvider>
+        <PressLight />
       </body>
     </html>
   );

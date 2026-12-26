@@ -10,7 +10,7 @@ import { send } from "./send";
 import { useToast } from "./Toast";
 import { useAdminData } from "./useAdminData";
 
-type AdminAnnouncement = Announcement & { active: boolean; warning?: string };
+type AdminAnnouncement = Announcement & { active: boolean };
 const PATH = "/admin/announcements";
 
 export default function Announcements() {
@@ -25,7 +25,7 @@ export default function Announcements() {
     setChanging(null);
     if (reply.error) return toast(reply.error, "problem");
     editAdmin<AdminAnnouncement[]>(PATH, (all) => all.map((other) => (other.announcementId === item.announcementId ? { ...other, active } : other)));
-    toast(active ? "Showing on the website within a minute." : "Hidden from the website within a minute.");
+    toast(active ? "Shown. The website updates in a few seconds." : "Hidden. The website updates in a few seconds.");
   }
 
   async function remove() {
@@ -43,7 +43,7 @@ export default function Announcements() {
       <div className="grid gap-10 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
         <Compose onPublished={(item) => {
           editAdmin<AdminAnnouncement[]>(PATH, (all) => [item, ...all]);
-          toast(item.warning || "Published. It appears on the website within a minute.");
+          toast("Published. It appears on the website in a few seconds.");
         }} />
         <section aria-labelledby="published">
           <h2 id="published" className="text-xl">Published</h2>

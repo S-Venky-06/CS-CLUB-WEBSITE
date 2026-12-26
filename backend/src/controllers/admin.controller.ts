@@ -40,13 +40,9 @@ import {
   findActiveAnnouncements
 } from "../repositories/announcement.repository.js";
 
-import { purgeCache } from "../services/cache.service.js";
 import { countPlacesTaken } from "../services/capacity.service.js";
 import { isComplete } from "../services/registration.service.js";
 import { findClubData } from "../repositories/registrationContext.repository.js";
-
-/** Served from Vercel's edge for a minute, then refreshed behind the scenes. */
-const PUBLIC_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=600";
 
 function assertTeamLimits({ teamMin, teamMax }: { teamMin: number; teamMax: number }): void {
   if (teamMin > teamMax) {
@@ -129,14 +125,13 @@ export const postAdminEvent = asyncHandler(
     // 3. Save to Google Sheets
     await saveEvent(parsed.data);
 
-    const purgeRes = await purgeCache(["public-events"]);
     logActivity(req.session.user!.email, "CREATE_EVENT", `Created event: ${parsed.data.title} (${eventId})`);
 
     sendResponse(
       res,
       HttpStatus.CREATED,
       "Event created successfully.",
-      { ...parsed.data, warning: purgeRes.warning }
+      parsed.data
     );
   },
 );
@@ -176,14 +171,13 @@ export const putAdminEvent = asyncHandler(
     // 3. Save updates to Google Sheets
     await editEvent(eventId, parsed.data);
 
-    const purgeRes = await purgeCache(["public-events"]);
     logActivity(req.session.user!.email, "UPDATE_EVENT", `Updated details for event: ${event.title} (${eventId})`);
 
     sendResponse(
       res,
       HttpStatus.OK,
       "Event updated successfully.",
-      { eventId, ...parsed.data, warning: purgeRes.warning },
+      { eventId, ...parsed.data },
     );
   },
 );
@@ -208,14 +202,13 @@ export const deleteAdminEvent = asyncHandler(
     // 2. Cancel/Archive
     await removeEvent(eventId);
 
-    const purgeRes = await purgeCache(["public-events"]);
     logActivity(req.session.user!.email, "DELETE_EVENT", `Deleted event with ID: ${eventId}`);
 
     sendResponse(
       res,
       HttpStatus.OK,
       "Event archived/cancelled successfully.",
-      { eventId, warning: purgeRes.warning },
+      { eventId },
     );
   },
 );
@@ -513,8 +506,6 @@ export const patchAdminSettings = asyncHandler(
     const { clubName, clubDiscord, clubGithub, clubLinkedIn, registrationOpen } = req.body;
 
     await updateSettings({ clubName, clubDiscord, clubGithub, clubLinkedIn, registrationOpen });
-    // The public event reply says whether registration is open.
-    if (registrationOpen !== undefined) await purgeCache(["public-events"]);
 
     logActivity(req.session.user!.email, "UPDATE_SETTINGS", "Updated global club settings & configurations");
 
@@ -559,10 +550,9 @@ export const postAdminAnnouncement = asyncHandler(
 
     const cleanType = (type === "warning" || type === "urgent") ? type : "info";
     const item = await createAnnouncement(title || "Announcement", message.trim(), cleanType);
-    const purgeRes = await purgeCache(["public-announcements"]);
     logActivity(req.session.user!.email, "CREATE_ANNOUNCEMENT", `Published announcement: "${title || message.trim()}"`);
 
-    sendResponse(res, HttpStatus.CREATED, "Announcement published successfully.", { ...item, warning: purgeRes.warning });
+    sendResponse(res, HttpStatus.CREATED, "Announcement published successfully.", item);
   },
 );
 
@@ -580,10 +570,9 @@ export const patchAdminAnnouncementActive = asyncHandler(
     }
 
     await toggleAnnouncementActive(id, !!active);
-    const purgeRes = await purgeCache(["public-announcements"]);
     logActivity(req.session.user!.email, "TOGGLE_ANNOUNCEMENT", `Toggled status of announcement ${id} to ${active ? "ACTIVE" : "ARCHIVED"}`);
 
-    sendResponse(res, HttpStatus.OK, "Announcement status updated successfully.", { id, active: !!active, warning: purgeRes.warning });
+    sendResponse(res, HttpStatus.OK, "Announcement status updated successfully.", { id, active: !!active });
   },
 );
 
@@ -599,10 +588,9 @@ export const deleteAdminAnnouncement = asyncHandler(
     }
 
     await deleteAnnouncement(id);
-    const purgeRes = await purgeCache(["public-announcements"]);
     logActivity(req.session.user!.email, "DELETE_ANNOUNCEMENT", `Deleted announcement with ID: ${id}`);
 
-    sendResponse(res, HttpStatus.OK, "Announcement deleted successfully.", { id, warning: purgeRes.warning });
+    sendResponse(res, HttpStatus.OK, "Announcement deleted successfully.", { id });
   },
 );
 
@@ -613,8 +601,6 @@ export const deleteAdminAnnouncement = asyncHandler(
 export const getPublicAnnouncements = asyncHandler(
   async (_req: Request, res: Response): Promise<void> => {
     const items = await findActiveAnnouncements();
-    res.setHeader("Cache-Control", PUBLIC_CACHE);
-    res.setHeader("Vercel-Cache-Tag", "public-announcements");
     sendResponse(res, HttpStatus.OK, "Active announcements retrieved successfully.", items);
   },
 );
@@ -627,10 +613,9 @@ export const getFeaturedEvent = asyncHandler(
   async (_req: Request, res: Response): Promise<void> => {
     const { events, settings, registrations } = await findClubData();
     const active = events.filter((event) => event.status === "active");
+    // An event is open for as long as it is active. The closing date only decides which one to show.
     const event = active.find((item) => Date.parse(item.deadline) > Date.now()) ?? active[0];
 
-    res.setHeader("Cache-Control", PUBLIC_CACHE);
-    res.setHeader("Vercel-Cache-Tag", "public-events");
     sendResponse(res, HttpStatus.OK, event ? "Featured event retrieved." : "No event is open right now.", event ? {
       ...event,
       registrationOpen: settings.registrationOpen,
@@ -649,8 +634,6 @@ export const getPastEvents = asyncHandler(
     const pastEvents = allEvents.filter(
       (e) => e.status === "completed" || e.status === "cancelled"
     );
-    res.setHeader("Cache-Control", PUBLIC_CACHE);
-    res.setHeader("Vercel-Cache-Tag", "public-events");
     sendResponse(res, HttpStatus.OK, "Past events retrieved successfully.", pastEvents);
   },
 );

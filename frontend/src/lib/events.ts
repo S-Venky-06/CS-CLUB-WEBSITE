@@ -93,12 +93,9 @@ export function teamLabel({ teamMin, teamMax }: Pick<ClubEvent, "teamMin" | "tea
   return `Teams of ${teamMin} to ${teamMax}`;
 }
 
-/** Why registration isn't possible, or null when it is. `now` is null until the page is running. */
-export function closedReason(event: OpenEvent, now: number | null): string | null {
+/** Why registration isn't possible, or null when it is. An active event stays open until an admin marks it finished. */
+export function closedReason(event: OpenEvent): string | null {
   if (!event.registrationOpen) return "Registration is closed for now.";
-  if (now !== null && now >= Date.parse(event.deadline)) {
-    return `Registration closed on ${formatShortDayTime(event.deadline)}.`;
-  }
   if (event.placesLeft <= 0) return `All ${event.capacity} places are taken.`;
   return null;
 }

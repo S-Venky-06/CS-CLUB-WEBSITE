@@ -8,7 +8,7 @@ import ScrollProgress from "@/components/home/ScrollProgress";
 import Icon, { type IconName } from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { contact, eventPosters, programmes, socials } from "@/content/club";
-import { closedReason, formatDay, formatDayTime, formatPrice, formatShortDayTime, splitNote, teamLabel, type ClubEvent, type OpenEvent } from "@/lib/events";
+import { closedReason, formatDay, formatDayTime, formatPrice, splitNote, teamLabel, type ClubEvent, type OpenEvent } from "@/lib/events";
 import { getOpenEvent, getPastEvents } from "@/lib/site-data";
 
 export const metadata: Metadata = {
@@ -85,7 +85,7 @@ function NothingOpen({ failed }: { failed: boolean }) {
 function Featured({ event }: { event: OpenEvent }) {
   const { text, note } = splitNote(event.description);
   const poster = eventPosters[event.eventId];
-  const open = !closedReason(event, null);
+  const open = !closedReason(event);
 
   return (
     <ScrollProgress as="div" className="isolate mt-12 sm:mt-16">
@@ -114,7 +114,6 @@ function Featured({ event }: { event: OpenEvent }) {
           {note && <p className="mt-5 rounded-xl border border-orange/40 bg-orange/10 px-4 py-3"><strong className="text-orange-bright">Please note:</strong> {note}</p>}
 
           <div className="mt-8 border-t border-rule pt-7">
-            <p className="mb-3 text-haze">Registration closes {formatShortDayTime(event.deadline)}</p>
             {open && <Countdown until={event.deadline} />}
             <div className="mt-7"><RegisterPanel event={event} /></div>
           </div>

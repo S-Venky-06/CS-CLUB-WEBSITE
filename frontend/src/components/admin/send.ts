@@ -1,4 +1,5 @@
 import { callApi, Unreachable } from "@/lib/api";
+import { isPublic, refreshWebsite } from "./website";
 
 export type Sent<T> = { data: T; error?: undefined } | { data?: undefined; error: string };
 
@@ -7,6 +8,7 @@ export async function send<T = unknown>(method: string, path: string, body?: unk
   try {
     const reply = await callApi<T>(path, { method, body, timeout });
     if (!reply.ok) return { error: reply.message || "That didn't work. Try again." };
+    if (isPublic(path)) void refreshWebsite();
     return { data: reply.data as T };
   } catch (error) {
     if (!(error instanceof Unreachable)) throw error;

@@ -4,7 +4,7 @@ import { buttonClass } from "@/components/ui/Button";
 import Icon from "@/components/ui/icons";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { eventPosters } from "@/content/club";
-import { formatDay, formatPrice, formatShortDayTime, type OpenEvent } from "@/lib/events";
+import { formatDay, formatPrice, type OpenEvent } from "@/lib/events";
 import Countdown from "./Countdown";
 import Places from "./Places";
 import ScrollProgress from "./ScrollProgress";
@@ -25,8 +25,7 @@ export default function EventScene({ event }: { event: OpenEvent }) {
               {event.location && <li className="flex items-center gap-2"><Icon name="map-pin" className="size-5" />{event.location}</li>}
               <li className="flex items-center gap-2"><Icon name="ticket" className="size-5" />{formatPrice(event)}</li>
             </ul>
-            <p className="mb-3 mt-9 text-haze">Registration closes {formatShortDayTime(event.deadline)}</p>
-            <Countdown until={event.deadline} />
+            <div className="mt-9"><Countdown until={event.deadline} /></div>
             <Link href="/events" className={buttonClass("main", "large", "group mt-9 w-full sm:w-auto sm:min-h-15 sm:text-xl")}>
               Register now <Icon name="arrow-right" className="size-5 transition-transform group-hover:translate-x-1" />
             </Link>

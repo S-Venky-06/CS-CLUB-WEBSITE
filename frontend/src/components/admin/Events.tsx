@@ -17,7 +17,7 @@ const STATUS = {
   cancelled: { label: "Cancelled", tone: "bad" },
 } as const;
 
-/** Mirrors the server: the first active event still open, or else the first active one. */
+/** Mirrors the server: the first active event before its closing date, or else the first active one. */
 const onWebsite = (events: ClubEvent[], now: number) => {
   const active = events.filter((event) => event.status === "active");
   return active.find((event) => Date.parse(event.deadline) > now) ?? active[0];
@@ -38,9 +38,9 @@ export default function Events() {
   const past = events.filter((event) => event.status !== "active").sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
   async function cancel() {
-    const reply = await send<{ warning?: string }>("DELETE", `/admin/events/${encodeURIComponent(cancelling!.eventId)}`);
+    const reply = await send("DELETE", `/admin/events/${encodeURIComponent(cancelling!.eventId)}`);
     if (reply.error) return reply.error;
-    toast(reply.data?.warning || "Event cancelled.");
+    toast("Event cancelled. The website updates in a few seconds.");
     void reload();
   }
 
@@ -56,6 +56,9 @@ export default function Events() {
             </h3>
             <p className="mt-1 text-haze">{[formatDayTime(event.date), event.location].filter(Boolean).join(", ")}</p>
             <p className="text-haze">{formatPrice(event)}, {event.capacity} places, {teamLabel(event).toLowerCase()}</p>
+            {event.status === "active" && Date.parse(event.deadline) <= now && (
+              <p className="mt-1 font-semibold text-orange-bright">Past its closing date, but still taking registrations. Mark it finished to stop them.</p>
+            )}
           </div>
           <div className="flex gap-2">
             <Button variant="quiet" size="small" onClick={() => setEditing(event)} aria-label={`Edit ${event.title}`}>Edit</Button>
@@ -73,7 +76,7 @@ export default function Events() {
       <section aria-labelledby="active-events">
         <h2 id="active-events" className="text-xl">Active</h2>
         {active.length === 0 ? <p className="mt-2 text-haze">Nothing is active, so the website shows that no event is open.</p> : list(active)}
-        {active.length > 1 && <p className="mt-3 max-w-2xl text-haze">The website shows one event at a time: the first active one that is still taking registrations.</p>}
+        {active.length > 1 && <p className="mt-3 max-w-2xl text-haze">The website shows one event at a time: the first active one that hasn&apos;t passed its closing date.</p>}
       </section>
       {past.length > 0 && (
         <section aria-labelledby="past-events" className="mt-10">
@@ -124,6 +127,14 @@ function check(values: Values, isNew: boolean, taken: string[]): Partial<Values>
   return errors;
 }
 
+/** Points out a date that looks like a mistake, without stopping anyone from saving it. */
+function closingHint({ date, deadline, status }: Values, now: number) {
+  const closes = new Date(deadline).getTime();
+  if (status === "active" && closes <= now) return "This has already passed. The event will still take registrations while it's active.";
+  if (closes > new Date(date).getTime()) return "This is after the event starts. Check that you meant that.";
+  return "Shown on the website with a countdown. You close registration yourself, by choosing Finished.";
+}
+
 interface EventFormProps {
   event: ClubEvent | null;
   taken: string[];
@@ -151,6 +162,7 @@ function EventForm({ event, taken, onClose, onSaved }: EventFormProps) {
   const [busy, setBusy] = useState(false);
   const [touched, setTouched] = useState(false);
   const [leaving, setLeaving] = useState(false);
+  const [now] = useState(() => Date.now());
 
   function change(key: keyof Values, value: string) {
     setTouched(true);
@@ -187,11 +199,11 @@ function EventForm({ event, taken, onClose, onSaved }: EventFormProps) {
       status: values.status,
     };
     const reply = event
-      ? await send<{ warning?: string }>("PUT", `/admin/events/${encodeURIComponent(event.eventId)}`, body)
-      : await send<{ warning?: string }>("POST", "/admin/events", { ...body, eventId: values.eventId });
+      ? await send("PUT", `/admin/events/${encodeURIComponent(event.eventId)}`, body)
+      : await send("POST", "/admin/events", { ...body, eventId: values.eventId });
     setBusy(false);
     if (reply.error) setProblem(reply.error);
-    else onSaved(reply.data?.warning || (event ? "Changes saved. The website updates within a minute." : "Event added. It appears on the website within a minute."));
+    else onSaved(event ? "Changes saved. The website updates in a few seconds." : "Event added. It appears on the website in a few seconds.");
   }
 
   const close = () => {
@@ -240,14 +252,14 @@ function EventForm({ event, taken, onClose, onSaved }: EventFormProps) {
           <TextArea label="Description" rows={5} maxLength={2000} hint={<>Anything after &ldquo;Note:&rdquo; is shown separately, for things people must bring or know.</>} {...field("description")} />
         </div>
         <TextField label="Starts" type="datetime-local" {...field("date")} />
-        <TextField label="Registration closes" type="datetime-local" {...field("deadline")} />
+        <TextField label="Registration closes" type="datetime-local" hint={closingHint(values, now)} {...field("deadline")} />
         <div className="sm:col-span-2"><TextField label="Venue" maxLength={100} {...field("location")} /></div>
         <TextField label="Places" inputMode="numeric" hint="A team takes one place, whatever its size." {...field("capacity")} />
         <TextField label="Price per person, in rupees" inputMode="numeric" hint={event ? "A new price only applies to people who haven't paid yet." : "0 makes it free."} {...field("price")} />
         <SelectField label="Smallest team" hint="1 lets people come alone." {...field("teamMin")}>{sizes}</SelectField>
         <SelectField label="Largest team" {...field("teamMax")}>{sizes}</SelectField>
         <div className="sm:col-span-2">
-          <SelectField label="Status" hint="Only active events take registrations." {...field("status")}>
+          <SelectField label="Status" hint="Active events take registrations until you choose Finished." {...field("status")}>
             <option value="active">Active</option>
             <option value="completed">Finished</option>
             <option value="cancelled">Cancelled</option>

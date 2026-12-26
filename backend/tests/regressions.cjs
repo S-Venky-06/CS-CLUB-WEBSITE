@@ -383,7 +383,10 @@ test('the featured event is null when none is open and otherwise reports places 
   const none = await fetch(base + '/events/featured');
   assert.equal(none.status, 200);
   assert.equal((await none.json()).data, null);
-  assert.match(none.headers.get('cache-control'), /s-maxage=60/);
+  // The website keeps its own copy. A second one here made admin changes show up late and out of step.
+  for (const path of ['/events/featured', '/events/past', '/announcements']) {
+    assert.match((await fetch(base + path)).headers.get('cache-control'), /no-store/);
+  }
 
   eventRows = [['old', 'Past deadline', 'x', '2020-01-02T10:00:00Z', '5', '2020-01-01T10:00:00Z', 'active', '', '0'], openEvent('evt', 50, ['1', '2'])];
   registrationRows = [['REG-1', 'evt', 'a@example.test', 'A', '', '', '', '', '', '', '', '[]', 'CONFIRMED']];
@@ -395,6 +398,21 @@ test('the featured event is null when none is open and otherwise reports places 
   assert.equal(data.registrationOpen, false);
   assert.deepEqual([data.teamMin, data.teamMax], [1, 2]);
   assert.equal(batchReads, 1);
+});
+
+test('an event past its closing date stays open until an admin marks it finished', async (t) => {
+  t.after(resetData);
+  const late = openEvent('evt', 0);
+  late[3] = late[5] = '2020-01-01T10:00:00Z';
+  eventRows = [late];
+  const { data } = await (await fetch(base + '/events/featured')).json();
+  assert.equal(data.eventId, 'evt');
+  assert.equal((await call('/registrations', soloForm('evt'))).status, 201);
+
+  late[6] = 'completed';
+  registrationRows = [];
+  assert.equal((await (await fetch(base + '/events/featured')).json()).data, null);
+  assert.equal((await call('/registrations', soloForm('evt'))).status, 400);
 });
 
 test('people sharing one campus address are not signed out or blocked by each other', async () => {

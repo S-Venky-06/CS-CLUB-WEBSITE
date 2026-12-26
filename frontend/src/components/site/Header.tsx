@@ -112,7 +112,7 @@ export default function Header({ announcements }: { announcements: Announcement[
         </div>
       </div>
 
-      <div id="phone-menu" hidden={!menuOpen} className="border-y border-rule bg-ink lg:hidden">
+      <div id="phone-menu" hidden={!menuOpen} className="drop-in border-y border-rule bg-ink lg:hidden">
         <nav aria-label="Main" className="page flex flex-col gap-1.5 py-4">
           {pages.map((link) => (
             <Link

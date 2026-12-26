@@ -42,6 +42,16 @@
     scroll-padding-top: 5rem;
   }
 
+  /* Everything that can be pressed gives a little. */
+  button,
+  summary {
+    transition: scale 0.15s;
+  }
+
+  :is(button, summary):active:not(:disabled) {
+    scale: 0.97;
+  }
+
   html:has(dialog[open]) {
     overflow: hidden;
   }
@@ -430,6 +440,89 @@
     color: var(--color-paper);
   }
 
+  /* The copy that fades away after a dialog closes. */
+  .dialog-leaving {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background-color: rgb(10 7 16 / 0.86);
+    pointer-events: none;
+    animation: leave 0.2s ease-in both;
+  }
+
+  .dialog-leaving > .dialog {
+    position: fixed;
+    max-width: none;
+    margin: 0;
+    animation: dialog-out 0.2s ease-in both;
+  }
+
+  /* The step inside has already arrived; a copy must not slide it in again. */
+  .dialog-leaving > .dialog * {
+    animation: none;
+  }
+
+  /* Light from the point where a button was pressed. */
+  .press {
+    position: relative;
+    overflow: clip;
+  }
+
+  .press-light {
+    position: absolute;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, rgb(255 226 190 / 0.6), rgb(255 162 74 / 0.32) 60%, transparent);
+    pointer-events: none;
+    animation: press-light 0.6s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .dialog[open] {
+      animation: dialog-in 0.34s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    .dialog[open]::backdrop {
+      animation: appear 0.25s ease-out;
+    }
+
+    .step-on {
+      --from: 2.5rem 0;
+      animation: page-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .step-back {
+      --from: -2.5rem 0;
+      animation: page-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1);
+    }
+
+    .drop-in {
+      --from: 0 -0.75rem;
+      animation: page-in 0.24s ease-out;
+    }
+
+    .toast {
+      --from: 0 1.5rem;
+      animation: page-in 0.3s cubic-bezier(0.2, 0.9, 0.25, 1);
+    }
+
+    /* Cards and hints that open in place. Browsers without this simply open them. */
+    details {
+      interpolate-size: allow-keywords;
+    }
+
+    details::details-content {
+      height: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: height 0.32s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.25s, content-visibility 0.32s allow-discrete;
+    }
+
+    details[open]::details-content {
+      height: auto;
+      opacity: 1;
+    }
+  }
+
   .dialog-wide {
     width: min(100vw - 2rem, 48rem);
   }
@@ -495,6 +588,43 @@
 
   45%, 58% {
     opacity: 0;
+  }
+}
+
+@keyframes dialog-in {
+  from {
+    opacity: 0;
+    transform: translateY(1.75rem) scale(0.95);
+  }
+}
+
+@keyframes dialog-out {
+  to {
+    transform: translateY(1rem) scale(0.97);
+  }
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes leave {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes press-light {
+  from {
+    opacity: 1;
+    transform: scale(0.1);
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(1.15);
   }
 }
 
