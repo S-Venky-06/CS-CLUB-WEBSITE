@@ -9,12 +9,13 @@ const sheetsClient = require('../dist/repositories/googleSheets.client.js');
 const writes = [];
 let memberRole = 'admin';
 let eventRows = [];
+let registrationRows = [];
 sheetsClient.getSheetsClient = () => ({ spreadsheets: {
   get: async () => ({ data: {} }),
   values: {
     get: async ({ range }) => ({ data: { values: range.startsWith('Members!')
       ? [['admin@example.test', 'Admin', memberRole, 'TRUE', '0']]
-      : range.startsWith('Events!') ? eventRows : [] } }),
+      : range.startsWith('Events!') ? eventRows : registrationRows } }),
     append: async (request) => { writes.push(request); return { data: {} }; },
     update: async (request) => { writes.push(request); return { data: {} }; },
   },
@@ -25,6 +26,7 @@ const { eventRegistrationSchema } = require('../dist/validators/registration.sch
 const { validate } = require('../dist/validators/validate.js');
 const { registerForEvent } = require('../dist/services/registration.service.js');
 const { escapeHtml } = require('../dist/utils/escapeHtml.js');
+const { Cashfree } = require('cashfree-pg');
 const app = require('../dist/app.js').default;
 const user = { email: 'admin@example.test', name: 'Admin', picture: '', role: 'admin', loginAt: new Date().toISOString() };
 let server;
@@ -151,4 +153,81 @@ test('admin input rejects string booleans, unknown roles, and duplicate attendan
     assert.equal(result.status, 422);
   }
   memberRole = 'admin';
+});
+
+// Applies recorded Sheets writes to registrationRows so multi-step payment flows see their own updates.
+function applyRegistrationWrites() {
+  for (const { range, requestBody } of writes.splice(0)) {
+    if (!range.startsWith('Registrations!')) continue;
+    const [, column, row] = range.match(/^Registrations!([A-Z])(\d+)/);
+    if (range === 'Registrations!A2:R2' && !registrationRows.length) { registrationRows.push([...requestBody.values[0]]); continue; }
+    requestBody.values[0].forEach((value, i) => { registrationRows[row - 2][column.charCodeAt(0) - 65 + i] = value; });
+  }
+}
+
+test('payment is confirmed only when it covers the team on file', async (t) => {
+  eventRows = [['paid-event', 'Paid Event', 'An event', '2030-01-02T10:00:00Z', '100', '2030-01-01T10:00:00Z', 'active', 'Lab', '50']];
+  registrationRows = [];
+  writes.length = 0;
+  const orders = new Map();
+  t.mock.method(Cashfree.prototype, 'PGCreateOrder', async (request) => {
+    orders.set(request.order_id, request);
+    return { data: { payment_session_id: 'session', order_id: request.order_id } };
+  });
+  t.mock.method(Cashfree.prototype, 'PGFetchOrder', async (id) => ({ data: { ...orders.get(id), cf_order_id: 'cf-1', order_status: 'PAID' } }));
+  t.mock.method(Cashfree.prototype, 'PGVerifyWebhookSignature', () => ({}));
+  t.after(() => { eventRows = []; registrationRows = []; writes.length = 0; });
+
+  const checkout = async (teamSize) => {
+    const teamMembers = Array.from({ length: teamSize - 1 }, (_, i) => ({ name: `M${i}`, email: `m${i}@example.test`,
+      phone: '1234567890', rollNumber: `M${i}`, branch: 'CSE', section: 'A' }));
+    const response = await call('/payments/create-order', { eventId: 'paid-event', phone: '1234567890', year: '2', section: 'A',
+      branch: 'CSE', rollNumber: 'R1', teamSize, teamMembers, teamName: teamSize > 1 ? 'Team' : '' });
+    assert.equal(response.status, 200);
+    applyRegistrationWrites();
+    return (await response.json()).data;
+  };
+  const verify = async ({ orderId, registrationId }) => {
+    const body = await (await call('/payments/verify', { orderId, registrationId })).json();
+    applyRegistrationWrites();
+    return body.data.orderStatus;
+  };
+  const webhook = async ({ orderId }) => {
+    const response = await call('/webhooks/cashfree', { type: 'PAYMENT_SUCCESS_WEBHOOK', data: {
+      order: orders.get(orderId), payment: { cf_payment_id: 'cf-pay-1' } } });
+    applyRegistrationWrites();
+    return response.status;
+  };
+  const row = () => parseRegistrationRow(registrationRows[0]);
+
+  const four = await checkout(4);
+  assert.equal(orders.get(four.orderId).order_amount, 200);
+  await new Promise(resolve => setTimeout(resolve, 2)); // order IDs embed a millisecond timestamp
+
+  // Retrying with a smaller team must shrink the saved team along with the price.
+  const one = await checkout(1);
+  assert.equal(one.registrationId, four.registrationId);
+  assert.equal(registrationRows.length, 1);
+  assert.equal(orders.get(one.orderId).order_amount, 50);
+  assert.equal(row().teamSize, 1);
+  assert.deepEqual(row().teamMembers, []);
+  assert.equal(row().teamName, '');
+  await new Promise(resolve => setTimeout(resolve, 2));
+
+  // Growing the team and then paying the older, cheaper order must not confirm it by either path.
+  const three = await checkout(3);
+  assert.equal(row().teamSize, 3);
+  assert.equal(await verify(one), 'AMOUNT_MISMATCH');
+  assert.equal(row().paymentStatus, 'PENDING');
+  assert.equal(await webhook(one), 200);
+  assert.equal(row().paymentStatus, 'PENDING');
+
+  // The matching order still confirms by either path.
+  assert.equal(await webhook(three), 200);
+  assert.equal(row().paymentStatus, 'CONFIRMED');
+  assert.equal(row().transactionId, 'cf-pay-1');
+  registrationRows[0][12] = 'PENDING';
+  assert.equal(await verify(three), 'PAID');
+  assert.equal(row().paymentStatus, 'CONFIRMED');
+  assert.equal(row().teamSize, 3);
 });

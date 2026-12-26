@@ -3,6 +3,7 @@ export { findEventById, findAllEvents } from "./event.repository.js";
 export {
   findRegistration,
   createRegistration,
+  replacePendingRegistration,
   countRegistrationsForEvent,
   findRegistrationsByUser,
   findAllRegistrations,

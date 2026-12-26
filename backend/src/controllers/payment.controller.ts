@@ -1,7 +1,7 @@
 import type { Request, Response } from "express";
 import { getEventDetails } from "../services/event.service.js";
 import { sendRegistrationConfirmationEmail } from "../services/email.service.js";
-import { findAllRegistrations, createRegistration, updatePaymentStatus } from "../repositories/index.js";
+import { findAllRegistrations, createRegistration, replacePendingRegistration, updatePaymentStatus } from "../repositories/index.js";
 import { ApiError } from "../utils/index.js";
 import { HttpStatus } from "../constants/index.js";
 import type { EventRegistrationInput } from "../validators/registration.schema.js";
@@ -52,6 +52,25 @@ async function validateEventRegistrationRules(eventId: string, email: string) {
   }
 
   return { event, allRegistrations, existingRegistrationId };
+}
+
+/**
+ * A retry can change the team while an older, cheaper order is still payable,
+ * so a paid order only confirms a registration if it covers the team on file.
+ */
+async function paymentCoversTeam(
+  registration: Registration,
+  order: { order_id?: string; order_amount?: number; order_currency?: string },
+): Promise<boolean> {
+  const event = await getEventDetails(registration.eventId);
+  const expected = event.price * registration.teamSize;
+  if (order.order_currency === "INR" && Number(order.order_amount) >= expected) return true;
+
+  console.error(
+    `[PAYMENT] Order ${order.order_id} paid ${order.order_amount} ${order.order_currency}, but registration ` +
+    `${registration.registrationId} needs ${expected} INR for ${registration.teamSize} member(s). Left unconfirmed for manual review.`,
+  );
+  return false;
 }
 
 function generateRegistrationId(eventId: string): string {
@@ -108,24 +127,27 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
   // Generate unique order ID
   const orderId = `ORDER_${registrationId}_${Date.now()}`;
   
-  // Register the user with PENDING status first if they don't already exist
-  if (!existingRegistrationId) {
-    const pendingRegistration = {
-      ...input,
-      registrationId,
-      email,
-      name: input.name || user.name || "Unknown",
-      registeredAt: new Date().toISOString(),
-      otherComments: input.otherComments || "",
-      paymentStatus: "PENDING",
-      attendedMembers: [],
-      teamSize: input.teamSize || 1,
-      teamMembers: input.teamMembers || [],
-    };
+  // Save the details as PENDING first. A retry replaces the earlier attempt, so the
+  // stored team always matches the team this order is priced for.
+  const pendingRegistration = {
+    ...input,
+    registrationId,
+    email,
+    name: input.name || user.name || "Unknown",
+    registeredAt: new Date().toISOString(),
+    otherComments: input.otherComments || "",
+    paymentStatus: "PENDING",
+    attendedMembers: [],
+    teamSize: input.teamSize || 1,
+    teamMembers: input.teamMembers || [],
+  };
+  if (existingRegistrationId) {
+    await replacePendingRegistration(pendingRegistration);
+  } else {
     await createRegistration(pendingRegistration);
   }
 
-  const finalAmount = event.price * (input.teamSize || 1);
+  const finalAmount = event.price * pendingRegistration.teamSize;
 
   const request = {
     order_amount: finalAmount,
@@ -189,6 +211,18 @@ export async function verifyPayment(req: Request, res: Response): Promise<void> 
     const response = await cashfree.PGFetchOrder(orderId);
     
     if (response.data.order_status === "PAID") {
+      if (!(await paymentCoversTeam(registration, response.data))) {
+        res.status(HttpStatus.OK).json({
+          success: false,
+          message: "The amount paid does not match your current team size. Please contact the club to resolve this.",
+          data: {
+            orderStatus: "AMOUNT_MISMATCH",
+            registrationId,
+          },
+        });
+        return;
+      }
+
       // Mark registration as confirmed in Google Sheets, and save the Cashfree transaction ID (cf_order_id) into the UTR column
       const transactionId = response.data.cf_order_id?.toString() || orderId;
       await updatePaymentStatus(registrationId, "CONFIRMED", transactionId);
@@ -249,12 +283,16 @@ export async function cashfreeWebhook(req: Request, res: Response): Promise<void
       const parts = orderId.split("_");
       if (parts.length >= 3 && parts[0] === "ORDER") {
          const registrationId = parts.slice(1, -1).join("_");
-         await updatePaymentStatus(registrationId, "CONFIRMED", transactionId.toString());
-         
-         const allRegs = await findAllRegistrations();
-         const reg = allRegs.find(r => r.registrationId === registrationId);
-         if (reg) {
-            sendRegistrationConfirmationEmail(reg, "Featured Event").catch(console.error);
+         const reg = (await findAllRegistrations()).find(r => r.registrationId === registrationId);
+         if (!reg) throw new Error(`Registration ${registrationId} not found.`);
+
+         // Acknowledge mismatches too: a redelivered webhook would carry the same amount.
+         if (await paymentCoversTeam(reg, order)) {
+            await updatePaymentStatus(registrationId, "CONFIRMED", transactionId.toString());
+            sendRegistrationConfirmationEmail(
+              { ...reg, paymentStatus: "CONFIRMED", transactionId: transactionId.toString() },
+              "Featured Event",
+            ).catch(console.error);
          }
       }
     }

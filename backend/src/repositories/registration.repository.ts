@@ -31,6 +31,30 @@ export async function findRegistration(
   return parseRegistrationRow(match);
 }
 
+/** Serializes a registration into sheet columns A to R. */
+function toRegistrationRow(registration: Omit<Registration, "attendedMembers">): string[] {
+  return [
+    registration.registrationId,
+    registration.eventId,
+    registration.email,
+    registration.name,
+    registration.registeredAt,
+    registration.phone || "",
+    registration.year || "",
+    registration.section || "",
+    registration.branch || "",
+    registration.rollNumber || "",
+    registration.otherComments || "",
+    "[]", // Attended is column L (index 11)
+    registration.paymentStatus || "", // Column M
+    registration.transactionId || "", // Column N
+    String(registration.teamSize || 1), // Column O
+    registration.teamMembers && registration.teamMembers.length > 0 ? JSON.stringify(registration.teamMembers) : "", // Column P
+    registration.emailStatus || "", // Column Q
+    registration.teamName || "", // Column R
+  ];
+}
+
 /**
  * Creates a new registration row in the spreadsheet.
  */
@@ -39,35 +63,43 @@ export async function createRegistration(
 ): Promise<void> {
   const sheets = getSheetsClient();
 
-  const values = [
-    [
-      registration.registrationId,
-      registration.eventId,
-      registration.email,
-      registration.name,
-      registration.registeredAt,
-      registration.phone || "",
-      registration.year || "",
-      registration.section || "",
-      registration.branch || "",
-      registration.rollNumber || "",
-      registration.otherComments || "",
-      "[]", // Attended is column L (index 11)
-      registration.paymentStatus || "", // Column M
-      registration.transactionId || "", // Column N
-      String(registration.teamSize || 1), // Column O
-      registration.teamMembers && registration.teamMembers.length > 0 ? JSON.stringify(registration.teamMembers) : "", // Column P
-      registration.emailStatus || "", // Column Q
-      registration.teamName || "", // Column R
-    ],
-  ];
-
   await sheets.spreadsheets.values.append({
     spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
     range: "Registrations!A2:R2",
     valueInputOption: "RAW",
     requestBody: {
-      values,
+      values: [toRegistrationRow(registration)],
+    },
+  });
+}
+
+/**
+ * Overwrites an unpaid registration when its owner retries checkout.
+ * Attendance is reset, so this must not be used on a confirmed registration.
+ */
+export async function replacePendingRegistration(
+  registration: Omit<Registration, "attendedMembers">,
+): Promise<void> {
+  const sheets = getSheetsClient();
+
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: "Registrations!A2:A10000",
+  });
+
+  const index = (response.data.values || []).findIndex((row: any[]) => row[0] === registration.registrationId);
+  if (index === -1) {
+    throw new Error("Registration not found.");
+  }
+
+  const rowIndex = index + 2;
+
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: `Registrations!A${rowIndex}:R${rowIndex}`,
+    valueInputOption: "RAW",
+    requestBody: {
+      values: [toRegistrationRow(registration)],
     },
   });
 }
