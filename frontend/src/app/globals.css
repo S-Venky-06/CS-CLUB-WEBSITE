@@ -1,295 +1,209 @@
 @import "tailwindcss";
 
-/* ===== Custom Theme Tokens (Tailwind v4) ===== */
+/* ===== Theme: colours sampled from the club logo ===== */
 @theme inline {
-  --color-background: var(--background);
-  --color-surface: var(--surface);
-  --color-primary: #54276A;
-  --color-secondary: #2E1740;
-  --color-accent: #F47820;
-  --color-cyan: #B23A87;
+  --color-ink: #24102F;
+  --color-raised: #351A45;
+  --color-violet: #54276A;
   --color-magenta: #7A1D5C;
-  --color-orange-hot: #FFA24A;
-  --color-surface-2: #1E1530;
-  --color-surface-3: #2A1E3F;
-  --color-foreground: var(--foreground);
-  --color-muted: var(--muted);
-  --color-glass-subtle: var(--glass-subtle);
-  --color-glass-card: var(--glass-card);
-  --color-glass-prominent: var(--glass-prominent);
-  --color-glass-border: var(--glass-border);
-  --color-glass-border-hover: var(--glass-border-hover);
+  --color-orange: #F47820; /* The main action and the live signal only. */
+  --color-orange-bright: #FF9445;
+  --color-paper: #F7F1FA;
+  --color-haze: #C3AFCF;
+  --color-line: #9A7BAE; /* Borders of controls */
+  --color-rule: #533266; /* Quiet dividers */
+  --color-ok: #7FD6A4;
+  --color-bad: #FF9C8F;
 
-  --font-heading: "Space Grotesk", sans-serif;
-  --font-body: "Inter", sans-serif;
+  /* Older names, still used by the admin pages. */
+  --color-background: #24102F;
+  --color-foreground: #F7F1FA;
+  --color-surface: #351A45;
+  --color-primary: #D3B2E6;
+  --color-secondary: #54276A;
+  --color-accent: #F47820;
+  --color-cyan: #E3A5CC;
+  --color-muted: #C3AFCF;
+  --color-glass-border: #533266;
+  --color-glass-border-hover: #9A7BAE;
+
+  --font-sans: "Rupee", var(--font-encode), system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --font-body: var(--font-sans);
 }
 
-:root {
-  --background: #0A0710; /* Void Background */
-  --surface: #150F1F;    /* Surface 1 */
-  --foreground: #EDEAF2; /* Warm White */
-  --muted: #8B8496;      /* Secondary Text */
-  --glass: rgba(21, 15, 31, 0.5); /* Legacy */
-  --glass-subtle: rgba(21, 15, 31, 0.3);
-  --glass-card: rgba(21, 15, 31, 0.6);
-  --glass-prominent: rgba(21, 15, 31, 0.85);
-  --glass-border: rgba(84, 39, 106, 0.25);
-  --glass-border-hover: rgba(178, 58, 135, 0.45);
+/* The web font keeps ₹ in a separate 38 KB file. Every phone already has the sign. */
+@font-face {
+  font-family: "Rupee";
+  src: local("Roboto"), local("Segoe UI"), local("Noto Sans"), local("Helvetica Neue"), local("Arial");
+  unicode-range: U+20B9;
 }
 
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-padding-top: 5rem;
+  }
 
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
 
-/* ===== Base Styles ===== */
-* {
-  box-sizing: border-box;
-}
+  body {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+    font-family: "Rupee", var(--font-encode), system-ui, sans-serif;
+    line-height: 1.6;
+  }
 
-html {
-  scroll-behavior: smooth;
-  scroll-snap-type: y proximity;
-}
+  h1,
+  h2,
+  h3 {
+    font-weight: 700;
+    font-stretch: 112%;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
 
-body {
-  background-color: var(--background);
-  color: var(--foreground);
-  font-family: var(--font-body);
-  overflow-x: hidden;
-  transition: background-color 0.4s cubic-bezier(0.4, 0, 0.2, 1), color 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
+  :focus-visible {
+    outline: 3px solid var(--color-paper);
+    outline-offset: 2px;
+  }
 
-/* Global Cursor Glow */
-body::before {
-  content: "";
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  background: radial-gradient(
-    600px circle at var(--mouse-x, 50vw) var(--mouse-y, 50vh),
-    rgba(178, 58, 135, 0.05),
-    transparent 40%
-  );
-  pointer-events: none;
-  z-index: 9999;
-  transition: opacity 0.3s ease;
-}
-
-/* ===== Scrollbar Styling ===== */
-::-webkit-scrollbar {
-  width: 8px;
-}
-::-webkit-scrollbar-track {
-  background: var(--background);
-}
-::-webkit-scrollbar-thumb {
-  background: linear-gradient(to bottom, #7A1D5C, #54276A);
-  border-radius: 8px;
-  border: 2px solid var(--background);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: linear-gradient(to bottom, #B23A87, #7A1D5C);
+  ::selection {
+    background-color: var(--color-orange);
+    color: var(--color-ink);
+  }
 }
 
-/* ===== Selection ===== */
-::selection {
-  background-color: rgba(244, 120, 32, 0.3);
-  color: #FFFFFF;
-  text-shadow: 0 0 8px rgba(255, 255, 255, 0.4);
+@layer components {
+  .page {
+    width: 100%;
+    max-width: 76rem;
+    margin-inline: auto;
+    padding-inline: clamp(1rem, 4vw, 2.5rem);
+  }
+
+  .prose-club {
+    max-width: 42rem;
+  }
+
+  .prose-club section {
+    margin-top: 2.25rem;
+  }
+
+  .prose-club h2 {
+    margin-bottom: 0.75rem;
+    font-size: 1.375rem;
+  }
+
+  .prose-club p + p,
+  .prose-club p + ul {
+    margin-top: 0.875rem;
+  }
+
+  .prose-club ul {
+    list-style: disc;
+    padding-left: 1.25rem;
+  }
+
+  .prose-club a {
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+  }
+
+  .dialog {
+    width: min(100vw - 2rem, 32rem);
+    max-height: min(100dvh - 2rem, 46rem);
+    margin: auto;
+    overflow: hidden;
+    border: 1px solid var(--color-line);
+    border-radius: 0.75rem;
+    background-color: var(--color-raised);
+    color: var(--color-paper);
+  }
+
+  .dialog-wide {
+    width: min(100vw - 2rem, 48rem);
+  }
+
+  .dialog::backdrop {
+    background-color: rgb(20 8 27 / 0.8);
+  }
+
+  @media (max-width: 40rem) {
+    .dialog-tall {
+      width: 100vw;
+      max-width: none;
+      height: 100dvh;
+      max-height: 100dvh;
+      min-height: 100dvh;
+      border: 0;
+      border-radius: 0;
+    }
+  }
+
+  .spinner {
+    width: 1em;
+    height: 1em;
+    border: 2px solid currentColor;
+    border-right-color: transparent;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  /* The logo's signal, drawn once when the page opens. */
+  @media (prefers-reduced-motion: no-preference) {
+    .signal-ring {
+      stroke-dasharray: 1 1;
+      animation: draw-ring 0.9s cubic-bezier(0.3, 0, 0.1, 1) backwards;
+    }
+
+    .signal-live {
+      animation: light-up 0.35s ease-out 0.75s backwards;
+    }
+
+    .signal-1 {
+      animation-delay: 0.12s;
+    }
+
+    .signal-2 {
+      animation-delay: 0.24s;
+    }
+
+    .signal-live.signal-1 {
+      animation-delay: 0.95s;
+    }
+
+    .signal-live.signal-2 {
+      animation-delay: 1.15s;
+    }
+  }
 }
 
-/* ===== Glassmorphism Utilities ===== */
-.glass {
-  background: var(--glass);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid var(--glass-border);
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
 }
 
-.glass-subtle {
-  background: var(--glass-subtle);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid transparent;
+@keyframes draw-ring {
+  from {
+    stroke-dashoffset: 1;
+  }
 }
 
-.glass-card {
-  background: var(--glass-card);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid var(--glass-border);
-  border-radius: 16px;
-  transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.glass-card:hover {
-  border-color: var(--glass-border-hover);
-  box-shadow: 0 12px 40px rgba(84, 39, 106, 0.2);
-  transform: translateY(-2px);
-}
-
-.glass-prominent {
-  background: var(--glass-prominent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  border: 1px solid var(--glass-border-hover);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
-}
-
-/* ===== Glow Effects ===== */
-.glow-purple {
-  box-shadow: 0 0 20px rgba(84, 39, 106, 0.4),
-              0 0 60px rgba(84, 39, 106, 0.15);
-}
-
-.glow-accent {
-  box-shadow: 0 0 20px rgba(244, 120, 32, 0.4),
-              0 0 60px rgba(244, 120, 32, 0.15);
-}
-
-.glow-cyan {
-  box-shadow: 0 0 20px rgba(178, 58, 135, 0.4),
-              0 0 60px rgba(178, 58, 135, 0.15);
-}
-
-.text-glow {
-  text-shadow: 0 0 30px rgba(178, 58, 135, 0.6);
-}
-
-/* ===== Gradient Text & Brand Utilities ===== */
-.gradient-text {
-  background: linear-gradient(100deg, #B23A87 0%, #F47820 60%, #FFA24A 100%);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: shimmer 4s linear infinite;
-}
-
-.gradient-text-primary {
-  background: linear-gradient(100deg, #EDEAF2 0%, #B23A87 40%, #F47820 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-}
-
-/* ===== Background Grid (Refined) ===== */
-.bg-grid {
-  background-image: radial-gradient(rgba(84, 39, 106, 0.2) 1px, transparent 1px);
-  background-size: 40px 40px;
-}
-
-/* ===== Focus States ===== */
-*:focus-visible {
-  outline: 2px solid #B23A87;
-  outline-offset: 0px;
-  border-radius: 8px;
-}
-
-input:focus, textarea:focus, select:focus {
-  outline: none !important;
-  outline-offset: 0px !important;
-}
-
-/* ===== Animations Keyframes ===== */
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-15px); }
-}
-
-@keyframes shimmer {
-  to { background-position: 200% center; }
-}
-
-@keyframes glow-breathe {
-  0%, 100% { box-shadow: 0 0 20px rgba(84, 39, 106, 0.3); }
-  50% { box-shadow: 0 0 40px rgba(178, 58, 135, 0.6); }
-}
-
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(30px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes fade-in-blur {
-  from { opacity: 0; filter: blur(10px); }
-  to { opacity: 1; filter: blur(0); }
-}
-
-@keyframes scan-line {
-  0% { transform: translateY(-100%); opacity: 0; }
-  50% { opacity: 0.5; }
-  100% { transform: translateY(100vh); opacity: 0; }
-}
-
-/* Animation Utilities */
-.animate-float {
-  animation: float 6s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
-
-.animate-glow-breathe {
-  animation: glow-breathe 4s ease-in-out infinite;
-}
-
-.animate-slide-up {
-  animation: slide-up 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.animate-fade-in-blur {
-  animation: fade-in-blur 0.8s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-}
-
-.scan-line-effect::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 4px;
-  background: rgba(178, 58, 135, 0.5);
-  box-shadow: 0 0 10px rgba(178, 58, 135, 0.8);
-  animation: scan-line 3s linear infinite;
-}
-
-/* Fix Google GSI SDK iframe white background box & force transparent pill */
-iframe[src*="accounts.google.com"],
-iframe[id^="gsi_"],
-div[id^="gsi_"] {
-  background-color: transparent !important;
-  background: transparent !important;
-  border-radius: 9999px !important;
-  border: none !important;
-  box-shadow: none !important;
-}
-
-/* ===== Performance & Accessibility ===== */
-.content-visibility-auto {
-  content-visibility: auto;
-  contain-intrinsic-size: 1px 1000px;
-}
-
-.will-change-transform {
-  will-change: transform;
-  transform: translateZ(0);
+@keyframes light-up {
+  from {
+    opacity: 0;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
   ::after {
-    animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
-}
-
-/* New Keyframes */
-@keyframes pulse-glow {
-  0%, 100% { transform: scale(1); box-shadow: 0 0 10px rgba(244, 120, 32, 0.4); }
-  50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(244, 120, 32, 0.8); }
-}
-
-@keyframes shimmer-fast {
-  to { background-position: 200% center; }
 }

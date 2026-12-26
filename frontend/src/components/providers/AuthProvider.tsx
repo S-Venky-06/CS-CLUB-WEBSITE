@@ -1,9 +1,12 @@
 "use client";
 
-import { API_URL, apiFetch } from "@/lib/api";
+import dynamic from "next/dynamic";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { SESSION_EXPIRED, Unreachable, callApi } from "@/lib/api";
+import { forgetDrafts } from "@/lib/draft";
 
-import { createContext, useContext, useState, useEffect, ReactNode } from "react";
-import { GoogleOAuthProvider } from "@react-oauth/google";
+// Google's code is only downloaded once someone asks to sign in.
+const SignInDialog = dynamic(() => import("@/components/site/SignInDialog"), { ssr: false });
 
 export interface SessionUser {
   email: string;
@@ -16,116 +19,127 @@ export interface SessionUser {
 interface AuthContextType {
   user: SessionUser | null;
   loading: boolean;
-  login: (idToken: string) => Promise<boolean>;
+  /** Resolves to the signed-in person, or to a message saying what went wrong. */
+  login: (idToken: string) => Promise<SessionUser | string>;
   logout: () => Promise<void>;
+  /** Opens the sign-in window. `then` runs once the person has signed in. */
+  openSignIn: (then?: (user: SessionUser) => void) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "407408718192.apps.googleusercontent.com";
+const TOKEN = "token";
+/** Last known profile, so a returning visitor isn't shown as signed out while the server answers. */
+const PROFILE = "csclub.profile";
+
+function readSaved(): { token: string | null; profile: SessionUser | null; storage: boolean } {
+  try {
+    const token = localStorage.getItem(TOKEN);
+    return { token, profile: token ? JSON.parse(localStorage.getItem(PROFILE) ?? "null") : null, storage: true };
+  } catch {
+    return { token: null, profile: null, storage: false };
+  }
+}
+
+function save(user: SessionUser | null, token?: string) {
+  try {
+    if (token) localStorage.setItem(TOKEN, token);
+    if (user) localStorage.setItem(PROFILE, JSON.stringify(user));
+    else {
+      localStorage.removeItem(TOKEN);
+      localStorage.removeItem(PROFILE);
+    }
+  } catch {
+    // Browser storage is off; the sign-in cookie still works.
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<SessionUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [signIn, setSignIn] = useState<{ then?: (user: SessionUser) => void } | null>(null);
 
-  // Check if session token is already active on mount
   useEffect(() => {
     async function checkSession() {
+      const saved = readSaved();
+      if (saved.profile) {
+        setUser(saved.profile);
+        setLoading(false);
+      }
       try {
-        const token = localStorage.getItem("token");
-        const headers: HeadersInit = {
-          "Content-Type": "application/json",
-        };
-        if (token) {
-          headers["Authorization"] = `Bearer ${token}`;
-        }
-
-        const res = await apiFetch(`${API_URL}/api/v1/auth/me`, {
-          method: "GET",
-          headers,
-          credentials: "include", // Required to send cookies cross-origin
-        });
-
-        if (res.ok) {
-          const payload = await res.json();
-          if (payload.success && payload.data) {
-            // Support both old and new payload shapes
-            if (payload.data.user) {
-              setUser(payload.data.user);
-            } else {
-              setUser(payload.data);
-            }
-          }
+        // Without a saved token nobody is signed in, so there is nothing to ask the server.
+        if (saved.storage && !saved.token) return;
+        const reply = await callApi<SessionUser>("/auth/me");
+        if (reply.ok && reply.data) {
+          setUser(reply.data);
+          save(reply.data);
+        } else if (reply.status === 401) {
+          setUser(null);
+          save(null);
         }
       } catch (error) {
-        console.error("Failed to check active auth session:", error);
+        // Offline or slow: keep the saved profile. The server still checks every request.
+        if (!(error instanceof Unreachable)) throw error;
       } finally {
         setLoading(false);
       }
     }
 
-    checkSession();
+    const expire = () => {
+      setUser(null);
+      save(null);
+    };
+    window.addEventListener(SESSION_EXPIRED, expire);
+    void checkSession();
+    return () => window.removeEventListener(SESSION_EXPIRED, expire);
   }, []);
 
-  const login = async (idToken: string): Promise<boolean> => {
+  const login = useCallback(async (idToken: string): Promise<SessionUser | string> => {
     try {
-      const res = await apiFetch(`${API_URL}/api/v1/auth/google`, {
+      const reply = await callApi<{ user: SessionUser; token: string }>("/auth/google", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ idToken }),
-        credentials: "include", // Required to accept cookies from backend
+        body: { idToken },
       });
-
-      if (res.ok) {
-        const payload = await res.json();
-        if (payload.success && payload.data) {
-          if (payload.data.token) {
-            localStorage.setItem("token", payload.data.token);
-            setUser(payload.data.user);
-          } else {
-            setUser(payload.data);
-          }
-          return true;
-        }
+      if (!reply.ok || !reply.data) {
+        return reply.message || "Google sign-in didn't work. Try again.";
       }
-      return false;
-    } catch (error) {
-      console.error("Login verification call failed:", error);
-      return false;
+      save(reply.data.user, reply.data.token);
+      setUser(reply.data.user);
+      return reply.data.user;
+    } catch {
+      return "We couldn't reach the server. Check your connection and try again.";
     }
-  };
+  }, []);
 
-  const logout = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const headers: HeadersInit = {
-        "Content-Type": "application/json",
-      };
-      if (token) {
-        headers["Authorization"] = `Bearer ${token}`;
-      }
+  const logout = useCallback(async () => {
+    const request = callApi("/auth/logout", { method: "POST" }).catch(() => undefined);
+    save(null);
+    // College computers are shared, so nothing typed into a form should outlive the session.
+    forgetDrafts();
+    setUser(null);
+    await request;
+  }, []);
 
-      await apiFetch(`${API_URL}/api/v1/auth/logout`, {
-        method: "POST",
-        headers,
-        credentials: "include",
-      });
-    } catch (error) {
-      console.error("Logout endpoint call failed:", error);
-    } finally {
-      localStorage.removeItem("token");
-      setUser(null);
-    }
-  };
+  const openSignIn = useCallback((then?: (user: SessionUser) => void) => setSignIn({ then }), []);
+
+  const value = useMemo(
+    () => ({ user, loading, login, logout, openSignIn }),
+    [user, loading, login, logout, openSignIn],
+  );
 
   return (
-    <GoogleOAuthProvider clientId={CLIENT_ID}>
-      <AuthContext.Provider value={{ user, loading, login, logout }}>
-        {children}
-      </AuthContext.Provider>
-    </GoogleOAuthProvider>
+    <AuthContext.Provider value={value}>
+      {children}
+      {signIn && (
+        <SignInDialog
+          onClose={() => setSignIn(null)}
+          onSignedIn={(person) => {
+            setSignIn(null);
+            signIn.then?.(person);
+          }}
+        />
+      )}
+    </AuthContext.Provider>
   );
 }
 

@@ -1,100 +1,48 @@
-import type { Metadata } from "next";
-import { Space_Grotesk, Inter } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Encode_Sans } from "next/font/google";
+import { AuthProvider } from "@/components/providers/AuthProvider";
 import "./globals.css";
 
-const spaceGrotesk = Space_Grotesk({
-  variable: "--font-heading",
+// One file covers every weight, and widths from narrow tables to wide headings.
+const encodeSans = Encode_Sans({
+  variable: "--font-encode",
   subsets: ["latin"],
+  axes: ["wdth"],
   display: "swap",
-  weight: ["400", "500", "600", "700"],
 });
 
-const inter = Inter({
-  variable: "--font-body",
-  subsets: ["latin"],
-  display: "swap",
-  weight: ["300", "400", "500", "600", "700"],
-});
+const description =
+  "The student cybersecurity club at Geethanjali College of Engineering and Technology. Workshops, capture-the-flag contests and Cyber Congress.";
 
 export const metadata: Metadata = {
-  title: "Cybersecurity Club of GCET | Learn • Secure • Innovate",
-  description:
-    "The official Cybersecurity Club of GCET — a student-driven community dedicated to cybersecurity education, ethical hacking, and digital defense innovation.",
-  keywords: [
-    "cybersecurity",
-    "GCET",
-    "security club",
-    "ethical hacking",
-    "cyber defense",
-    "student organization",
-  ],
-  icons: {
-    icon: "/club-logo.png",
-  },
-  robots: {
-    index: true,
-    follow: true,
-  },
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://cs-club-website-ochre.vercel.app"),
+  title: { default: "Cybersecurity Club of GCET", template: "%s | Cybersecurity Club of GCET" },
+  description,
+  keywords: ["Cybersecurity Club", "GCET", "Geethanjali College", "ethical hacking", "CTF", "Cyber Congress"],
   openGraph: {
-    title: "Cybersecurity Club of GCET",
-    description:
-      "Learn • Secure • Innovate — Join the premier cybersecurity community at GCET.",
     type: "website",
-    locale: "en_US",
-    siteName: "GCET Cybersecurity Club",
+    locale: "en_IN",
+    siteName: "Cybersecurity Club of GCET",
+    images: [{ url: "/share.jpg", width: 1200, height: 630, alt: "Cybersecurity Club of GCET" }],
   },
-  twitter: {
-    card: "summary_large_image",
-    title: "Cybersecurity Club of GCET",
-    description:
-      "Learn • Secure • Innovate — Join the premier cybersecurity community at GCET.",
-  },
+  twitter: { card: "summary_large_image" },
 };
 
-export const viewport = {
-  themeColor: "#0A0710",
+export const viewport: Viewport = {
+  themeColor: "#24102F",
 };
 
-import { AuthProvider } from "@/components/providers/AuthProvider";
-import { ThemeProvider } from "@/components/providers/ThemeProvider";
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
+export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html
-      lang="en"
-      className={`${spaceGrotesk.variable} ${inter.variable} h-full antialiased`}
-      suppressHydrationWarning
-    >
-      <head>
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `
-              if (typeof window !== 'undefined') {
-                window.addEventListener('mousemove', function(e) {
-                  document.documentElement.style.setProperty('--mouse-x', e.clientX + 'px');
-                  document.documentElement.style.setProperty('--mouse-y', e.clientY + 'px');
-                }, { passive: true });
-              }
-            `,
-          }}
-        />
-      </head>
-      <body className="min-h-full flex flex-col bg-background text-foreground font-body">
+    <html lang="en" className={`${encodeSans.variable} antialiased`}>
+      <body className="flex min-h-dvh flex-col">
         <a
           href="#main-content"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-50 focus:px-4 focus:py-2 focus:bg-accent focus:text-white focus:rounded-lg focus:outline-none focus:ring-2 focus:ring-secondary"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-paper focus:px-4 focus:py-2 focus:font-semibold focus:text-ink"
         >
           Skip to main content
         </a>
-        <ThemeProvider>
-          <AuthProvider>
-            {children}
-          </AuthProvider>
-        </ThemeProvider>
+        <AuthProvider>{children}</AuthProvider>
       </body>
     </html>
   );
