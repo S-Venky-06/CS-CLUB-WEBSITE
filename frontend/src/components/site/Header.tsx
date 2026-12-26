@@ -9,6 +9,7 @@ import Button from "@/components/ui/Button";
 import Icon from "@/components/ui/icons";
 import { DDMM_URL } from "@/content/club";
 import type { Announcement } from "@/lib/events";
+import { direction } from "./PageTransition";
 import Updates from "./Updates";
 
 const links = [
@@ -52,7 +53,7 @@ export default function Header({ announcements }: { announcements: Announcement[
   return (
     <header
       ref={header}
-      className={`sticky top-0 z-30 h-16 border-b transition-colors duration-300 lg:h-20 ${pathname === "/" ? "-mb-16 lg:-mb-20" : ""} ${
+      className={`site-header sticky top-0 z-30 h-16 border-b transition-colors duration-300 lg:h-20 ${pathname === "/" ? "-mb-16 lg:-mb-20" : ""} ${
         floating ? "border-transparent" : "border-rule bg-ink/90 shadow-[0_0.25rem_2rem_rgb(0_0_0/0.5)] backdrop-blur-md"
       }`}
     >
@@ -76,8 +77,9 @@ export default function Header({ announcements }: { announcements: Announcement[
               <Link
                 key={link.href}
                 href={link.href}
+                transitionTypes={direction(pages, pathname, link.href)}
                 aria-current={here ? "page" : undefined}
-                className={`flex min-h-10 items-center rounded-xl px-4.5 text-[0.9375rem] font-semibold transition ${here ? "btn-glow" : "text-haze hover:bg-paper/5 hover:text-paper"}`}
+                className={`flex min-h-10 items-center rounded-xl px-4.5 text-[0.9375rem] font-semibold transition ${here ? "menu-here btn-glow" : "text-haze hover:bg-paper/5 hover:text-paper"}`}
               >
                 {link.label}
               </Link>
@@ -117,6 +119,7 @@ export default function Header({ announcements }: { announcements: Announcement[
               key={link.href}
               href={link.href}
               onClick={close}
+              transitionTypes={direction(pages, pathname, link.href)}
               aria-current={pathname === link.href ? "page" : undefined}
               className={`font-heading flex min-h-13 items-center rounded-xl px-4 text-xl font-bold ${pathname === link.href ? "btn-glow" : "active:bg-raised"}`}
             >

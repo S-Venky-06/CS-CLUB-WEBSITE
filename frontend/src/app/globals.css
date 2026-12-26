@@ -609,7 +609,86 @@
   }
 }
 
+/* ---------- Moving from page to page ---------- */
+/* The header stays put, the glow in the menu glides to the new link, and the page itself slides or rises. */
+.site-header { view-transition-name: site-header; }
+.menu-here { view-transition-name: menu-here; }
+.admin-header { view-transition-name: admin-header; }
+.admin-here { view-transition-name: admin-here; }
+
+/* Presses reach the new page straight away. */
+::view-transition {
+  pointer-events: none;
+}
+
+::view-transition-group(site-header),
+::view-transition-group(admin-header) {
+  z-index: 1;
+}
+
+::view-transition-group(menu-here),
+::view-transition-group(admin-here) {
+  z-index: 2;
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.3, 0.9, 0.25, 1);
+}
+
+::view-transition-old(menu-here),
+::view-transition-new(menu-here),
+::view-transition-old(admin-here),
+::view-transition-new(admin-here) {
+  height: 100%;
+}
+
+::view-transition-old(.page-forward),
+::view-transition-old(.page-back),
+::view-transition-old(.page-rise) {
+  animation: page-out 0.16s ease-in both;
+}
+
+::view-transition-new(.page-forward),
+::view-transition-new(.page-back),
+::view-transition-new(.page-rise) {
+  animation: page-in 0.5s 0.12s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+::view-transition-old(.page-forward) { --to: -3.5rem 0; }
+::view-transition-new(.page-forward) { --from: 5rem 0; }
+::view-transition-old(.page-back) { --to: 3.5rem 0; }
+::view-transition-new(.page-back) { --from: -5rem 0; }
+::view-transition-old(.page-rise) { --to: 0 -1rem; }
+::view-transition-new(.page-rise) { --from: 0 2.5rem; }
+
+::view-transition-old(.page-quick) {
+  animation: page-out 0.12s ease-in both;
+}
+
+::view-transition-new(.page-quick) {
+  --from: 0 0.6rem;
+  animation: page-in 0.25s 0.06s ease-out both;
+}
+
+@keyframes page-out {
+  to {
+    opacity: 0;
+    translate: var(--to, 0 0);
+  }
+}
+
+@keyframes page-in {
+  from {
+    opacity: 0;
+    translate: var(--from, 0 0);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+
   *,
   ::before,
   ::after {

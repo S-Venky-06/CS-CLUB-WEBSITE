@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
 import { useAuth } from "@/components/providers/AuthProvider";
+import PageTransition from "@/components/site/PageTransition";
 import Button, { buttonClass } from "@/components/ui/Button";
 import { readUnsaved, readUnsavedOnServer, save, startSaving, subscribeUnsaved } from "@/lib/attendance";
 import { ToastProvider } from "./Toast";
@@ -66,7 +67,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
     <ToastProvider>
       <div className="backdrop backdrop-still" aria-hidden="true" />
       <div className="flex flex-1 flex-col lg:grid lg:grid-cols-[15rem_minmax(0,1fr)]">
-        <header className="sticky top-0 z-30 border-b border-rule bg-[#0D0915] lg:h-dvh lg:overflow-y-auto lg:border-b-0 lg:border-r">
+        <header className="admin-header sticky top-0 z-30 border-b border-rule bg-[#0D0915] lg:h-dvh lg:overflow-y-auto lg:border-b-0 lg:border-r">
           <div className="flex min-h-full flex-col">
             <div className="flex min-h-16 items-center justify-between gap-3 px-4 lg:pt-5">
               <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="flex min-h-11 items-center gap-2.5">
@@ -94,7 +95,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
                         href={link.href}
                         onClick={() => setMenuOpen(false)}
                         aria-current={isCurrent(link.href) ? "page" : undefined}
-                        className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 font-semibold transition ${isCurrent(link.href) ? "btn-glow" : "text-haze hover:bg-raised hover:text-paper"}`}
+                        className={`flex min-h-11 items-center gap-3 rounded-xl px-3.5 font-semibold transition ${isCurrent(link.href) ? "admin-here btn-glow" : "text-haze hover:bg-raised hover:text-paper"}`}
                       >
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="size-4.5 shrink-0"><path d={link.icon} /></svg>
                         {link.label}
@@ -114,7 +115,7 @@ export default function AdminShell({ children }: { children: ReactNode }) {
         </header>
         <main id="main-content" className="min-w-0 flex-1 px-4 pb-24 pt-6 sm:px-6 lg:px-10 lg:pt-9">
           <UnsavedBar />
-          {children}
+          <PageTransition quick>{children}</PageTransition>
         </main>
       </div>
     </ToastProvider>

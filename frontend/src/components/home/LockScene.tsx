@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as Press, type ReactNode } from "react";
+import { flushSync } from "react-dom";
 import type { Lock, View } from "@/components/lock/engine";
 import { CORE, RINGS } from "@/components/lock/shape";
 import { buttonClass } from "@/components/ui/Button";
@@ -108,6 +109,10 @@ export default function LockScene({ children, next, stats }: { children: ReactNo
 
     async function draw() {
       if (stopped || !canvas.current || !canAnimate()) return;
+      // Building the lock takes a moment on a slow phone, so the page finishes sliding in first.
+      const arriving = document.getAnimations().find(({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement?.startsWith("::view-transition-new"));
+      await arriving?.finished.catch(() => undefined);
+      if (stopped || !canvas.current) return;
       try {
         const { createLock } = await import("@/components/lock/engine");
         if (stopped) return;
@@ -131,7 +136,11 @@ export default function LockScene({ children, next, stats }: { children: ReactNo
 
     // The section only grows once this is running, so the page also works without it.
     const start = requestAnimationFrame(() => {
-      setFlying(true);
+      // Someone sent to a part further down, such as /#about, stays there while the section grows above it.
+      const target = document.getElementById(window.location.hash.slice(1));
+      const top = target?.getBoundingClientRect().top ?? -1;
+      flushSync(() => setFlying(true));
+      if (target && top >= 0 && top < 200) window.scrollBy(0, target.getBoundingClientRect().top - top);
       requestAnimationFrame(measure);
     });
     if ("requestIdleCallback" in window) waiting = requestIdleCallback(() => void draw(), { timeout: 2500 });
