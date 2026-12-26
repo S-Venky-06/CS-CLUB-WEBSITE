@@ -25,7 +25,8 @@ import {
 } from "../repositories/member.repository.js";
 import {
   findSettings,
-  updateSetting
+  updateSettings,
+  DEFAULT_SETTINGS
 } from "../repositories/settings.repository.js";
 import {
   logActivity,
@@ -40,6 +41,18 @@ import {
 } from "../repositories/announcement.repository.js";
 
 import { purgeCache } from "../services/cache.service.js";
+import { runInBackground } from "../utils/runInBackground.js";
+import { countPlacesTaken } from "../services/capacity.service.js";
+import { findClubData } from "../repositories/registrationContext.repository.js";
+
+/** Served from Vercel's edge for a minute, then refreshed behind the scenes. */
+const PUBLIC_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=600";
+
+function assertTeamLimits({ teamMin, teamMax }: { teamMin: number; teamMax: number }): void {
+  if (teamMin > teamMax) {
+    throw new ApiError(HttpStatus.BAD_REQUEST, "The smallest team size cannot be larger than the largest.");
+  }
+}
 
 /**
  * GET /api/v1/admin/events
@@ -67,7 +80,7 @@ export const postAdminEvent = asyncHandler(
       );
     }
 
-    const { eventId, title, description, date, capacity, deadline, status, price, location } = parsed.data;
+    const { eventId } = parsed.data;
 
     // 2. Check duplicate Event ID
     const existing = await findEventById(eventId);
@@ -78,21 +91,13 @@ export const postAdminEvent = asyncHandler(
       );
     }
 
+    assertTeamLimits(parsed.data);
+
     // 3. Save to Google Sheets
-    await saveEvent({
-      eventId,
-      title,
-      description,
-      date,
-      capacity,
-      deadline,
-      status,
-      price,
-      location,
-    });
+    await saveEvent(parsed.data);
 
     const purgeRes = await purgeCache(["public-events"]);
-    await logActivity(req.session.user!.email, "CREATE_EVENT", `Created event: ${title} (${eventId})`);
+    logActivity(req.session.user!.email, "CREATE_EVENT", `Created event: ${parsed.data.title} (${eventId})`);
 
     sendResponse(
       res,
@@ -133,11 +138,13 @@ export const putAdminEvent = asyncHandler(
       throw new ApiError(HttpStatus.BAD_REQUEST, "Event IDs cannot be changed.");
     }
 
+    assertTeamLimits({ ...event, ...parsed.data });
+
     // 3. Save updates to Google Sheets
     await editEvent(eventId, parsed.data);
 
     const purgeRes = await purgeCache(["public-events"]);
-    await logActivity(req.session.user!.email, "UPDATE_EVENT", `Updated details for event: ${event.title} (${eventId})`);
+    logActivity(req.session.user!.email, "UPDATE_EVENT", `Updated details for event: ${event.title} (${eventId})`);
 
     sendResponse(
       res,
@@ -169,7 +176,7 @@ export const deleteAdminEvent = asyncHandler(
     await removeEvent(eventId);
 
     const purgeRes = await purgeCache(["public-events"]);
-    await logActivity(req.session.user!.email, "DELETE_EVENT", `Deleted event with ID: ${eventId}`);
+    logActivity(req.session.user!.email, "DELETE_EVENT", `Deleted event with ID: ${eventId}`);
 
     sendResponse(
       res,
@@ -213,7 +220,7 @@ export const putAdminAttendance = asyncHandler(
 
     await updateAttendance(registrationId, attendedMembers);
 
-    await logActivity(req.session.user!.email, "UPDATE_ATTENDANCE", `Updated attendance members (${attendedMembers.length} present) for registration ${registrationId}`);
+    logActivity(req.session.user!.email, "UPDATE_ATTENDANCE", `Updated attendance members (${attendedMembers.length} present) for registration ${registrationId}`);
 
     sendResponse(res, HttpStatus.OK, "Attendance updated successfully.", {
       registrationId,
@@ -237,7 +244,7 @@ export const putAdminPaymentStatus = asyncHandler(
 
     await updatePaymentStatus(registrationId, status);
 
-    await logActivity(req.session.user!.email, "UPDATE_PAYMENT", `Updated payment status to ${status} for registration ${registrationId}`);
+    logActivity(req.session.user!.email, "UPDATE_PAYMENT", `Updated payment status to ${status} for registration ${registrationId}`);
 
     sendResponse(res, HttpStatus.OK, "Payment status updated successfully.", {
       registrationId,
@@ -269,9 +276,9 @@ export const postAdminResendEmail = asyncHandler(
     const eventTitle = event ? event.title : "Featured Event";
 
     // Re-trigger the email service asynchronously
-    sendRegistrationConfirmationEmail(registration, eventTitle).catch(console.error);
+    runInBackground(sendRegistrationConfirmationEmail(registration, eventTitle));
 
-    await logActivity(req.session.user!.email, "RESEND_EMAIL", `Triggered confirmation email resend for registration ${registrationId}`);
+    logActivity(req.session.user!.email, "RESEND_EMAIL", `Triggered confirmation email resend for registration ${registrationId}`);
 
     sendResponse(res, HttpStatus.OK, "Email resend triggered successfully.", {
       registrationId,
@@ -325,7 +332,7 @@ export const patchAdminMemberRole = asyncHandler(
 
     await updateMemberRole(targetEmail, role);
 
-    await logActivity(callerEmail!, "UPDATE_ROLE", `Promoted/demoted member ${targetEmail} to role ${role}`);
+    logActivity(callerEmail!, "UPDATE_ROLE", `Promoted/demoted member ${targetEmail} to role ${role}`);
 
     sendResponse(res, HttpStatus.OK, `Member role updated to ${role} successfully.`, {
       email: targetEmail,
@@ -356,7 +363,7 @@ export const patchAdminMemberDisplay = asyncHandler(
 
     await updateMemberDisplay(targetEmail, updates);
 
-    await logActivity(req.session.user!.email, "UPDATE_MEMBER_DISPLAY", `Updated roster display values for ${targetEmail}`);
+    logActivity(req.session.user!.email, "UPDATE_MEMBER_DISPLAY", `Updated roster display values for ${targetEmail}`);
 
     sendResponse(res, HttpStatus.OK, "Member display settings updated successfully.", {
       email: targetEmail,
@@ -406,7 +413,7 @@ export const postAdminMember = asyncHandler(
       },
     });
 
-    await logActivity(req.session.user!.email, "ADD_MEMBER", `Manually added roster operator: ${name} (${targetEmail}) with role ${role}`);
+    logActivity(req.session.user!.email, "ADD_MEMBER", `Manually added roster operator: ${name} (${targetEmail}) with role ${role}`);
 
     sendResponse(res, HttpStatus.CREATED, "Member added successfully.", {
       email: targetEmail,
@@ -435,7 +442,8 @@ export const getAdminSettings = asyncHandler(
       connectionStatus = "unreachable";
     }
 
-    const settings = await findSettings();
+    // Still show the connection status when the spreadsheet cannot be reached.
+    const settings = connectionStatus === "healthy" ? await findSettings() : DEFAULT_SETTINGS;
 
     sendResponse(res, HttpStatus.OK, "Settings retrieved successfully.", {
       settings,
@@ -457,15 +465,11 @@ export const patchAdminSettings = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
     const { clubName, clubDiscord, clubGithub, clubLinkedIn, registrationOpen } = req.body;
 
-    if (clubName !== undefined) await updateSetting("clubName", clubName);
-    if (clubDiscord !== undefined) await updateSetting("clubDiscord", clubDiscord);
-    if (clubGithub !== undefined) await updateSetting("clubGithub", clubGithub);
-    if (clubLinkedIn !== undefined) await updateSetting("clubLinkedIn", clubLinkedIn);
-    if (registrationOpen !== undefined) {
-      await updateSetting("registrationOpen", registrationOpen ? "TRUE" : "FALSE");
-    }
+    await updateSettings({ clubName, clubDiscord, clubGithub, clubLinkedIn, registrationOpen });
+    // The public event reply says whether registration is open.
+    if (registrationOpen !== undefined) await purgeCache(["public-events"]);
 
-    await logActivity(req.session.user!.email, "UPDATE_SETTINGS", "Updated global club settings & configurations");
+    logActivity(req.session.user!.email, "UPDATE_SETTINGS", "Updated global club settings & configurations");
 
     const updated = await findSettings();
 
@@ -509,7 +513,7 @@ export const postAdminAnnouncement = asyncHandler(
     const cleanType = (type === "warning" || type === "urgent") ? type : "info";
     const item = await createAnnouncement(title || "Announcement", message.trim(), cleanType);
     const purgeRes = await purgeCache(["public-announcements"]);
-    await logActivity(req.session.user!.email, "CREATE_ANNOUNCEMENT", `Published announcement: "${title || message.trim()}"`);
+    logActivity(req.session.user!.email, "CREATE_ANNOUNCEMENT", `Published announcement: "${title || message.trim()}"`);
 
     sendResponse(res, HttpStatus.CREATED, "Announcement published successfully.", { ...item, warning: purgeRes.warning });
   },
@@ -530,7 +534,7 @@ export const patchAdminAnnouncementActive = asyncHandler(
 
     await toggleAnnouncementActive(id, !!active);
     const purgeRes = await purgeCache(["public-announcements"]);
-    await logActivity(req.session.user!.email, "TOGGLE_ANNOUNCEMENT", `Toggled status of announcement ${id} to ${active ? "ACTIVE" : "ARCHIVED"}`);
+    logActivity(req.session.user!.email, "TOGGLE_ANNOUNCEMENT", `Toggled status of announcement ${id} to ${active ? "ACTIVE" : "ARCHIVED"}`);
 
     sendResponse(res, HttpStatus.OK, "Announcement status updated successfully.", { id, active: !!active, warning: purgeRes.warning });
   },
@@ -549,7 +553,7 @@ export const deleteAdminAnnouncement = asyncHandler(
 
     await deleteAnnouncement(id);
     const purgeRes = await purgeCache(["public-announcements"]);
-    await logActivity(req.session.user!.email, "DELETE_ANNOUNCEMENT", `Deleted announcement with ID: ${id}`);
+    logActivity(req.session.user!.email, "DELETE_ANNOUNCEMENT", `Deleted announcement with ID: ${id}`);
 
     sendResponse(res, HttpStatus.OK, "Announcement deleted successfully.", { id, warning: purgeRes.warning });
   },
@@ -562,7 +566,7 @@ export const deleteAdminAnnouncement = asyncHandler(
 export const getPublicAnnouncements = asyncHandler(
   async (_req: Request, res: Response): Promise<void> => {
     const items = await findActiveAnnouncements();
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+    res.setHeader("Cache-Control", PUBLIC_CACHE);
     res.setHeader("Vercel-Cache-Tag", "public-announcements");
     sendResponse(res, HttpStatus.OK, "Active announcements retrieved successfully.", items);
   },
@@ -570,19 +574,21 @@ export const getPublicAnnouncements = asyncHandler(
 
 /**
  * GET /api/v1/events/featured (Public)
- * Retrieves details of the featured live event (ID: evt-01).
+ * The event people can register for now, or null when there is none.
  */
 export const getFeaturedEvent = asyncHandler(
   async (_req: Request, res: Response): Promise<void> => {
-    const allEvents = await findAllEvents();
-    const activeEvent = allEvents.find((e) => e.status === "active");
-    if (!activeEvent) {
-      res.setHeader("Cache-Control", "no-store, max-age=0");
-      throw new ApiError(HttpStatus.NOT_FOUND, "No active event is currently configured in Google Sheets.");
-    }
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+    const { events, settings, registrations } = await findClubData();
+    const active = events.filter((event) => event.status === "active");
+    const event = active.find((item) => Date.parse(item.deadline) > Date.now()) ?? active[0];
+
+    res.setHeader("Cache-Control", PUBLIC_CACHE);
     res.setHeader("Vercel-Cache-Tag", "public-events");
-    sendResponse(res, HttpStatus.OK, "Featured event details retrieved successfully.", activeEvent);
+    sendResponse(res, HttpStatus.OK, event ? "Featured event retrieved." : "No event is open right now.", event ? {
+      ...event,
+      registrationOpen: settings.registrationOpen,
+      placesLeft: Math.max(0, event.capacity - countPlacesTaken(registrations, event.eventId)),
+    } : null);
   },
 );
 
@@ -596,7 +602,7 @@ export const getPastEvents = asyncHandler(
     const pastEvents = allEvents.filter(
       (e) => e.status === "completed" || e.status === "cancelled"
     );
-    res.setHeader("Cache-Control", "public, max-age=0, s-maxage=60");
+    res.setHeader("Cache-Control", PUBLIC_CACHE);
     res.setHeader("Vercel-Cache-Tag", "public-events");
     sendResponse(res, HttpStatus.OK, "Past events retrieved successfully.", pastEvents);
   },

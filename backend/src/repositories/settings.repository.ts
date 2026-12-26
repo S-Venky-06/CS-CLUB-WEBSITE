@@ -1,4 +1,5 @@
 import { getSheetsClient } from "./googleSheets.client.js";
+import { isMissingTab } from "./sheetErrors.js";
 import { env } from "../config/index.js";
 
 export interface ClubSettings {
@@ -9,7 +10,9 @@ export interface ClubSettings {
   registrationOpen: boolean;
 }
 
-const DEFAULT_SETTINGS: ClubSettings = {
+export const SETTINGS_RANGE = "Settings!A2:B100";
+
+export const DEFAULT_SETTINGS: ClubSettings = {
   clubName: "Cyber Security Club",
   clubDiscord: "",
   clubGithub: "",
@@ -17,107 +20,87 @@ const DEFAULT_SETTINGS: ClubSettings = {
   registrationOpen: true,
 };
 
+export function parseSettingsRows(rows: unknown[][]): ClubSettings {
+  const values = new Map(rows.filter((row) => row[0]).map((row) => [String(row[0]).trim(), String(row[1] ?? "").trim()]));
+  return {
+    clubName: values.get("clubName") || DEFAULT_SETTINGS.clubName,
+    clubDiscord: values.get("clubDiscord") || "",
+    clubGithub: values.get("clubGithub") || "",
+    clubLinkedIn: values.get("clubLinkedIn") || "",
+    registrationOpen: values.get("registrationOpen")?.toUpperCase() !== "FALSE",
+  };
+}
+
+/**
+ * Uses the defaults only when the Settings tab does not exist yet. Any other failure is
+ * thrown: treating an outage as "registration open" would reopen a closed event.
+ */
 export async function findSettings(): Promise<ClubSettings> {
-  const sheets = getSheetsClient();
   try {
-    const response = await sheets.spreadsheets.values.get({
+    const response = await getSheetsClient().spreadsheets.values.get({
       spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-      range: "Settings!A2:B100",
+      range: SETTINGS_RANGE,
     });
-
-    const rows = response.data.values;
-    if (!rows || rows.length === 0) {
-      return DEFAULT_SETTINGS;
-    }
-
-    const settingsMap: Record<string, string> = {};
-    for (const row of rows) {
-      if (row[0]) {
-        settingsMap[row[0].trim()] = row[1] ? row[1].trim() : "";
-      }
-    }
-
-    return {
-      clubName: settingsMap.clubName || DEFAULT_SETTINGS.clubName,
-      clubDiscord: settingsMap.clubDiscord || DEFAULT_SETTINGS.clubDiscord,
-      clubGithub: settingsMap.clubGithub || DEFAULT_SETTINGS.clubGithub,
-      clubLinkedIn: settingsMap.clubLinkedIn || DEFAULT_SETTINGS.clubLinkedIn,
-      registrationOpen: settingsMap.registrationOpen === "FALSE" ? false : true,
-    };
-  } catch (error: any) {
-    console.warn("Failed to fetch settings from sheet (probably 'Settings' tab is missing):", error.message || error);
-    return DEFAULT_SETTINGS;
+    return parseSettingsRows(response.data.values ?? []);
+  } catch (error) {
+    if (isMissingTab(error)) return DEFAULT_SETTINGS;
+    throw error;
   }
 }
 
-export async function updateSetting(key: string, value: string): Promise<void> {
+async function createSettingsTab(): Promise<void> {
   const sheets = getSheetsClient();
-  
-  // 1. Fetch current settings rows to find the row index
-  let rows: string[][] = [];
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    requestBody: { requests: [{ addSheet: { properties: { title: "Settings" } } }] },
+  });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: "Settings!A1:B1",
+    valueInputOption: "RAW",
+    requestBody: { values: [["key", "value"]] },
+  });
+}
+
+/** Saves several settings with one read and at most one write to existing rows plus one append. */
+export async function updateSettings(updates: Partial<ClubSettings>): Promise<void> {
+  const sheets = getSheetsClient();
+  const entries = Object.entries(updates)
+    .filter(([, value]) => value !== undefined)
+    .map(([key, value]) => [key, typeof value === "boolean" ? String(value).toUpperCase() : String(value)]);
+  if (entries.length === 0) return;
+
+  let rows: unknown[][] = [];
   try {
     const response = await sheets.spreadsheets.values.get({
       spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-      range: "Settings!A2:B100",
+      range: SETTINGS_RANGE,
     });
-    rows = response.data.values || [];
-  } catch (err: any) {
-    // If settings sheet is missing, bootstrap it first!
-    console.log("Settings tab missing. Attempting to bootstrap Settings worksheet...");
-    try {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-        requestBody: {
-          requests: [
-            {
-              addSheet: {
-                properties: {
-                  title: "Settings",
-                },
-              },
-            },
-          ],
-        },
-      });
-      // Write headers
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-        range: "Settings!A1:B1",
-        valueInputOption: "RAW",
-        requestBody: {
-          values: [["key", "value"]],
-        },
-      });
-    } catch (bootstrapErr: any) {
-      console.error("Failed to bootstrap Settings tab:", bootstrapErr.message || bootstrapErr);
-      throw bootstrapErr;
-    }
+    rows = response.data.values ?? [];
+  } catch (error) {
+    if (!isMissingTab(error)) throw error;
+    await createSettingsTab();
   }
 
-  // Find index
-  const index = rows.findIndex(r => r[0] && r[0].trim() === key);
-  const stringValue = String(value);
+  const rowOf = (key: string) => rows.findIndex((row) => String(row[0] ?? "").trim() === key);
+  const changed = entries.filter(([key]) => rowOf(key) !== -1);
+  const added = entries.filter(([key]) => rowOf(key) === -1);
 
-  if (index === -1) {
-    // Append new setting
+  if (changed.length > 0) {
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+      requestBody: {
+        valueInputOption: "RAW",
+        data: changed.map(([key, value]) => ({ range: `Settings!B${rowOf(key) + 2}`, values: [[value]] })),
+      },
+    });
+  }
+  if (added.length > 0) {
     await sheets.spreadsheets.values.append({
       spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
       range: "Settings!A2:B2",
       valueInputOption: "RAW",
-      requestBody: {
-        values: [[key, stringValue]],
-      },
-    });
-  } else {
-    // Update existing setting row cell (A2:B100 maps to index + 2 row number)
-    const rowNumber = index + 2;
-    await sheets.spreadsheets.values.update({
-      spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-      range: `Settings!B${rowNumber}`,
-      valueInputOption: "RAW",
-      requestBody: {
-        values: [[stringValue]],
-      },
+      requestBody: { values: added },
     });
   }
 }

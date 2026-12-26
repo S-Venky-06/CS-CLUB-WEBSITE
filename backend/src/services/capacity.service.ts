@@ -16,6 +16,11 @@ function holdsPlace(registration: Registration): boolean {
   return Date.now() - Date.parse(registration.registeredAt) < PENDING_HOLD_MINUTES * 60_000;
 }
 
+/** Places held by paid, free and recent unpaid registrations. */
+export function countPlacesTaken(registrations: Registration[], eventId: string): number {
+  return registrations.filter((reg) => reg.eventId === eventId && holdsPlace(reg)).length;
+}
+
 /** Whether everyone else's registrations already fill the event. */
 export function isEventFull(
   registrations: Registration[],
@@ -23,8 +28,6 @@ export function isEventFull(
   email: string,
 ): boolean {
   const normalizedEmail = email.toLowerCase().trim();
-  const taken = registrations.filter(
-    (reg) => reg.eventId === event.eventId && reg.email.toLowerCase().trim() !== normalizedEmail && holdsPlace(reg),
-  ).length;
-  return taken >= event.capacity;
+  const others = registrations.filter((reg) => reg.email.toLowerCase().trim() !== normalizedEmail);
+  return countPlacesTaken(others, event.eventId) >= event.capacity;
 }

@@ -6,27 +6,27 @@ import Image from "next/image";
 
 const MOMENT_IMAGES = [
   {
-    src: "/moments/_MG_0503.jpg",
+    src: "/moments/mg-0503.webp",
     alt: "Cybersecurity Club event session collaborating in lab",
   },
   {
-    src: "/moments/DSC00125.jpg",
+    src: "/moments/dsc00125.webp",
     alt: "Cybersecurity Club workshop and live coding presentation",
   },
   {
-    src: "/moments/IMG_0924.JPG",
+    src: "/moments/img-0924.webp",
     alt: "Cybersecurity Club members listening to speaker during event",
   },
   {
-    src: "/moments/IMG_1103.JPG",
+    src: "/moments/img-1103.webp",
     alt: "GCET Cybersecurity Club team hackathon presentation screen",
   },
   {
-    src: "/moments/IMG_3169.JPG",
+    src: "/moments/img-3169.webp",
     alt: "Cybersecurity Club student working on forensics exercise",
   },
   {
-    src: "/moments/IMG_3951.JPG",
+    src: "/moments/img-3951.webp",
     alt: "Students interacting at GCET Cybersecurity Club meetup",
   },
 ];

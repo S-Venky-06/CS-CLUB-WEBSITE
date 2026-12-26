@@ -56,7 +56,6 @@ export const viewport = {
 };
 
 import { AuthProvider } from "@/components/providers/AuthProvider";
-import { BackendWakeupProvider } from "@/components/providers/BackendWakeupProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
 
 export default function RootLayout({
@@ -93,7 +92,7 @@ export default function RootLayout({
         </a>
         <ThemeProvider>
           <AuthProvider>
-            <BackendWakeupProvider>{children}</BackendWakeupProvider>
+            {children}
           </AuthProvider>
         </ThemeProvider>
       </body>

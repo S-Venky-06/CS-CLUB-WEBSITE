@@ -1,5 +1,4 @@
 import type { CorsOptions } from "cors";
-import type { Options as RateLimitOptions } from "express-rate-limit";
 import { env, isProduction } from "./environment.js";
 import { ApiError } from "../utils/ApiError.js";
 import { HttpStatus } from "../constants/index.js";
@@ -40,19 +39,8 @@ export const corsOptions: CorsOptions = {
   credentials: true,
   methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
   allowedHeaders: ["Content-Type", "Authorization"],
-};
-
-/** Global rate-limiter configuration */
-export const rateLimitOptions: Partial<RateLimitOptions> = {
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  limit: 100,               // 100 requests per window
-  standardHeaders: "draft-8",
-  legacyHeaders: false,
-  message: {
-    success: false,
-    message: "Too many requests. Please try again later.",
-    data: null,
-  },
+  // Without this, browsers repeat the permission check before almost every signed-in request.
+  maxAge: 7200,
 };
 
 /** Morgan logging format */

@@ -64,6 +64,8 @@ export const eventSchema = z.object({
     })
     .int("Price must be an integer.")
     .nonnegative("Price must be zero or positive."),
+  teamMin: z.number().int().min(1).max(4).default(1),
+  teamMax: z.number().int().min(1).max(4).default(4),
 });
 
 export type EventInput = z.infer<typeof eventSchema>;

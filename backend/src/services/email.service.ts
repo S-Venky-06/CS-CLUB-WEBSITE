@@ -7,7 +7,12 @@ import { escapeHtml } from "../utils/escapeHtml.js";
 // Initialize Brevo API
 const apiInstance = new BrevoClient({ apiKey: env.BREVO_API_KEY || "" });
 
-export const sendRegistrationConfirmationEmail = async (registration: Registration, eventTitle: string) => {
+export const sendRegistrationConfirmationEmail = async (
+  registration: Registration,
+  eventTitle: string,
+  /** `once` marks automatic mail with a key the provider can use to drop duplicates. */
+  options: { once?: boolean } = {},
+) => {
   try {
     if (!env.BREVO_API_KEY) {
       console.warn("BREVO_API_KEY is not set. Skipping email sending.");
@@ -18,6 +23,7 @@ export const sendRegistrationConfirmationEmail = async (registration: Registrati
       subject: `Registration Confirmed: ${eventTitle}`,
       to: [{ email: registration.email, name: registration.name }],
       sender: { name: "CS-CLUB", email: "samavenky654@gmail.com" }, // Change to your verified sender
+      ...(options.once && { headers: { "Idempotency-Key": `confirm-${registration.registrationId}` } }),
       htmlContent: `
         <!DOCTYPE html>
         <html>

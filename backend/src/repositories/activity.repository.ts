@@ -1,5 +1,7 @@
 import { getSheetsClient } from "./googleSheets.client.js";
+import { isMissingTab } from "./sheetErrors.js";
 import { env } from "../config/index.js";
+import { runInBackground } from "../utils/runInBackground.js";
 
 export interface ActivityLogEntry {
   timestamp: string;
@@ -8,62 +10,39 @@ export interface ActivityLogEntry {
   details: string;
 }
 
-export async function logActivity(email: string, action: string, details: string): Promise<void> {
+async function createActivityTab(): Promise<void> {
   const sheets = getSheetsClient();
+  await sheets.spreadsheets.batchUpdate({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    requestBody: { requests: [{ addSheet: { properties: { title: "ActivityLog" } } }] },
+  });
+  await sheets.spreadsheets.values.update({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: "ActivityLog!A1:D1",
+    valueInputOption: "RAW",
+    requestBody: { values: [["timestamp", "email", "action", "details"]] },
+  });
+}
+
+/** Records an admin action without making the admin wait for the write. */
+export function logActivity(email: string, action: string, details: string): void {
+  const append = () => getSheetsClient().spreadsheets.values.append({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: "ActivityLog!A2:D2",
+    valueInputOption: "RAW",
+    requestBody: { values: [[timestamp, email, action, details]] },
+  });
   const timestamp = new Date().toISOString();
 
-  // 1. Verify / bootstrap the ActivityLog worksheet if missing
-  try {
-    await sheets.spreadsheets.values.get({
-      spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-      range: "ActivityLog!A2:D2",
-    });
-  } catch (err: any) {
-    console.log("ActivityLog tab missing. Attempting to bootstrap ActivityLog worksheet...");
+  runInBackground((async () => {
     try {
-      await sheets.spreadsheets.batchUpdate({
-        spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-        requestBody: {
-          requests: [
-            {
-              addSheet: {
-                properties: {
-                  title: "ActivityLog",
-                },
-              },
-            },
-          ],
-        },
-      });
-      // Write headers
-      await sheets.spreadsheets.values.update({
-        spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-        range: "ActivityLog!A1:D1",
-        valueInputOption: "RAW",
-        requestBody: {
-          values: [["timestamp", "email", "action", "details"]],
-        },
-      });
-    } catch (bootstrapErr: any) {
-      console.error("Failed to bootstrap ActivityLog tab:", bootstrapErr.message || bootstrapErr);
-      return; // Soft fail to prevent locking the user out of core operations
+      await append();
+    } catch (error) {
+      if (!isMissingTab(error)) throw error;
+      await createActivityTab();
+      await append();
     }
-  }
-
-  // 2. Append new log entry row
-  try {
-    const values = [[timestamp, email, action, details]];
-    await sheets.spreadsheets.values.append({
-      spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
-      range: "ActivityLog!A2:D2",
-      valueInputOption: "RAW",
-      requestBody: {
-        values,
-      },
-    });
-  } catch (error: any) {
-    console.error("Failed to append activity log entry:", error.message || error);
-  }
+  })());
 }
 
 export async function findAllActivities(): Promise<ActivityLogEntry[]> {

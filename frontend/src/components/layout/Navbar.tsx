@@ -204,7 +204,7 @@ export default function Navbar() {
           {/* Center — Nav Links (Desktop) */}
           <div className="hidden md:flex items-center gap-1.5 p-1.5 rounded-2xl bg-surface/30 border border-glass-border backdrop-blur-md">
             {visibleLinks.map((link) => (
-              <a
+              <Link
                 key={link.label}
                 href={getHref(link.href)}
                 onClick={() => setActiveLink(link.label)}
@@ -222,7 +222,7 @@ export default function Navbar() {
                   />
                 )}
                 <span className="relative z-10">{link.label}</span>
-              </a>
+              </Link>
             ))}
           </div>
 

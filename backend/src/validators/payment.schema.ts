@@ -1,11 +1,7 @@
 import { z } from "zod";
 
-/**
- * Validation schema for verifying a manual UPI payment and completing registration.
- * It extends the standard event registration schema with UTR validation.
- */
+/** The registration is worked out from the order ID, so only that is needed. */
 export const verifyPaymentSchema = z.object({
-  registrationId: z.string().min(1, "Registration ID is required."),
   orderId: z.string().min(1, "Order ID is required."),
 });
 

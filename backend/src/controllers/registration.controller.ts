@@ -2,6 +2,7 @@ import type { Request, Response } from "express";
 import { registerForEvent, getUserRegistrations } from "../services/index.js";
 import { sendResponse, asyncHandler } from "../utils/index.js";
 import { HttpStatus } from "../constants/index.js";
+import type { EventRegistrationInput } from "../validators/registration.schema.js";
 
 /**
  * POST /api/v1/registrations
@@ -9,44 +10,7 @@ import { HttpStatus } from "../constants/index.js";
  */
 export const postRegistration = asyncHandler(
   async (req: Request, res: Response): Promise<void> => {
-    const {
-      eventId,
-      motivation,
-      name: customName,
-      phone,
-      year,
-      section,
-      branch,
-      rollNumber,
-      projects,
-      linkedin,
-      tryhackme,
-      hackthebox,
-      otherComments,
-      teamSize,
-      teamMembers,
-    } = req.body;
-    const { email, name: sessionName } = req.session!.user!; // Ensured by requireAuth middleware
-    const displayName = customName || sessionName;
-
-    const registration = await registerForEvent(
-      eventId,
-      email,
-      displayName,
-      motivation,
-      phone,
-      year,
-      section,
-      branch,
-      rollNumber,
-      projects,
-      linkedin,
-      tryhackme,
-      hackthebox,
-      otherComments,
-      teamSize,
-      teamMembers,
-    );
+    const registration = await registerForEvent(req.body as EventRegistrationInput, req.session!.user!);
 
     sendResponse(
       res,

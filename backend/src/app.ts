@@ -4,11 +4,11 @@ import cors from "cors";
 import compression from "compression";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
-import rateLimit from "express-rate-limit";
 import session from "express-session";
 
-import { corsOptions, rateLimitOptions, morganFormat, sessionConfig } from "./config/index.js";
+import { corsOptions, morganFormat, sessionConfig } from "./config/index.js";
 import { errorHandler, notFoundHandler } from "./middleware/index.js";
+import { apiRateLimiter } from "./middleware/rateLimiters.js";
 import apiRoutes from "./routes/index.js";
 import publicRoutes from "./routes/public.routes.js";
 
@@ -21,7 +21,7 @@ app.set("trust proxy", 1);
 app.disable("x-powered-by");
 app.use(helmet());
 app.use(cors(corsOptions));
-app.use(rateLimit(rateLimitOptions));
+app.use(apiRateLimiter);
 
 // ─── Performance ─────────────────────────────────
 app.use(compression());
@@ -32,7 +32,7 @@ app.use(morgan(morganFormat));
 // ─── Parsing & Sessions ──────────────────────────
 // Skip express.json() for webhooks to preserve the raw body for signature verification
 app.use((req, res, next) => {
-  if (req.originalUrl.startsWith("/api/v1/webhooks")) {
+  if (req.path.toLowerCase().startsWith("/api/v1/webhooks")) {
     next();
   } else {
     express.json({ limit: "10kb" })(req, res, next);

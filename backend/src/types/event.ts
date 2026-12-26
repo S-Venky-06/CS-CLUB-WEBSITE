@@ -8,6 +8,9 @@ export interface Event {
   status: "active" | "cancelled" | "completed";
   location?: string;
   price: number;
+  /** Smallest and largest team allowed, counting the leader. */
+  teamMin: number;
+  teamMax: number;
 }
 
 export interface TeamMember {

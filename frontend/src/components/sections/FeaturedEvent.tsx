@@ -4,6 +4,7 @@ import { API_URL, apiFetch, publicApiFetch } from "@/lib/api";
 
 import { motion, useInView, AnimatePresence, useMotionValue, useSpring, useTransform } from "framer-motion";
 import { useRef, useState, useEffect } from "react";
+import Image from "next/image";
 import { Calendar, Clock, MapPin, ArrowRight, Check, AlertCircle, Loader2, X, Sparkles, UploadCloud } from "lucide-react";
 import { useAuth } from "@/components/providers/AuthProvider";
 import { load } from "@cashfreepayments/cashfree-js";
@@ -115,7 +116,9 @@ export default function FeaturedEvent() {
     setFetchError(false);
     try {
       const res = await publicApiFetch(`${API_URL}/api/v1/events/featured`);
-      if (res.status === 404) {
+      const json = res.status === 404 ? null : await res.json();
+      // The API answers 404 or, in newer versions, a successful null when no event is open.
+      if (!json || (res.ok && json.success && !json.data)) {
         setEventDetails({
           eventId: "none",
           title: "Stay Tuned for Upcoming Events!",
@@ -128,8 +131,7 @@ export default function FeaturedEvent() {
         });
         return;
       }
-      
-      const json = await res.json();
+
       if (res.ok && json.success && json.data) {
         const event = json.data;
         
@@ -373,9 +375,11 @@ export default function FeaturedEvent() {
             
             {/* Left/Top side: Visual Banner */}
             <div className="relative md:w-2/5 h-80 md:h-auto overflow-hidden">
-              <img 
-                src="/event-poster.png" 
-                alt="Event Poster" 
+              <Image
+                src="/event-poster.webp"
+                alt="Event poster"
+                fill
+                sizes="(max-width: 768px) 100vw, 360px"
                 className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent pointer-events-none" />

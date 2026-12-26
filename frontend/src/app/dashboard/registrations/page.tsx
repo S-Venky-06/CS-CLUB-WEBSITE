@@ -20,8 +20,6 @@ import {
   ExternalLink
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import jsPDF from "jspdf";
-import autoTable from "jspdf-autotable";
 
 interface Registration {
   registrationId: string;
@@ -420,8 +418,18 @@ export default function RegistrationsManagement() {
     setTimeout(() => setSuccessMessage(""), 4000);
   };
 
-  const handleExportPDF = () => {
+  const handleExportPDF = async () => {
     if (currentDataset.length === 0) return;
+
+    // The PDF library is large, so it is only downloaded when someone exports.
+    let libraries;
+    try {
+      libraries = await Promise.all([import("jspdf"), import("jspdf-autotable")]);
+    } catch {
+      setErrorMessage("The PDF tool could not be downloaded. Check your connection and try again.");
+      return;
+    }
+    const [{ default: jsPDF }, { default: autoTable }] = libraries;
 
     const doc = new jsPDF();
     const currentEvent = events.find(e => e.eventId === selectedEventId);
