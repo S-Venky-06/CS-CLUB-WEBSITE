@@ -231,3 +231,53 @@ test('payment is confirmed only when it covers the team on file', async (t) => {
   assert.equal(row().paymentStatus, 'CONFIRMED');
   assert.equal(row().teamSize, 3);
 });
+
+test('abandoned checkouts release their place and holders can retry', async (t) => {
+  eventRows = [['full-event', 'Full Event', 'An event', '2030-01-02T10:00:00Z', '1', '2030-01-01T10:00:00Z', 'active', 'Lab', '50']];
+  writes.length = 0;
+  t.after(() => { eventRows = []; registrationRows = []; writes.length = 0; });
+  let order;
+  t.mock.method(Cashfree.prototype, 'PGCreateOrder', async (request) => {
+    order = request;
+    return { data: { payment_session_id: 'session', order_id: request.order_id } };
+  });
+  const minutesAgo = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+  const reg = (email, status, minutes) => ['REG-' + email, 'full-event', email, 'Someone', minutesAgo(minutes),
+    '1234567890', '2', 'A', 'CSE', 'R9', '', '[]', status, '', '1', '', '', ''];
+  const checkout = async (...rows) => {
+    registrationRows = rows;
+    return (await call('/payments/create-order', { eventId: 'full-event', phone: '1234567890', year: '2',
+      section: 'A', branch: 'CSE', rollNumber: 'R1' })).status;
+  };
+  const other = 'other@example.test';
+
+  // Someone else holds the only place while they could still be paying, or once registered.
+  assert.equal(await checkout(reg(other, 'PENDING', 0)), 400);
+  assert.equal(await checkout(reg(other, 'PENDING', 29)), 400);
+  for (const status of ['CONFIRMED', 'SUCCESS', 'FREE', '']) assert.equal(await checkout(reg(other, status, 600)), 400, status);
+
+  // An abandoned or failed payment gives the place back.
+  assert.equal(await checkout(reg(other, 'PENDING', 31)), 200);
+  assert.equal(await checkout(reg(other, 'FAILED', 0)), 200);
+
+  // The order must stop accepting payments before the 30-minute hold ends.
+  const expiresIn = (Date.parse(order.order_expiry_time) - Date.now()) / 60_000;
+  assert.ok(expiresIn > 18 && expiresIn < 25, `order expires in ${expiresIn} minutes`);
+
+  // The holder of the last place can retry, which renews the hold.
+  writes.length = 0;
+  assert.equal(await checkout(reg(user.email, 'PENDING', 10)), 200);
+  const renewed = writes.find(write => write.range === 'Registrations!A2:R2').requestBody.values[0];
+  assert.ok(Date.now() - Date.parse(renewed[4]) < 60_000);
+
+  // Once their hold has lapsed and someone else registered, they cannot take the event over capacity.
+  assert.equal(await checkout(reg(user.email, 'PENDING', 31), reg(other, 'CONFIRMED', 5)), 400);
+
+  // Free registration applies the same rule.
+  eventRows[0][8] = '0';
+  const args = ['full-event', 'leader@example.test', 'Leader', '', '1234567890', '2', 'A', 'CSE', 'R1'];
+  registrationRows = [reg(other, 'PENDING', 5)];
+  await assert.rejects(registerForEvent(...args), /full capacity/);
+  registrationRows = [reg(other, 'PENDING', 31)];
+  assert.equal((await registerForEvent(...args)).paymentStatus, 'FREE');
+});

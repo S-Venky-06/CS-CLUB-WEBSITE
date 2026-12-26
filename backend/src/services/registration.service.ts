@@ -4,6 +4,7 @@ import {
   findRegistrationsByUser,
 } from "../repositories/index.js";
 import { getEventDetails } from "./event.service.js";
+import { isEventFull } from "./capacity.service.js";
 import { ApiError } from "../utils/index.js";
 import { HttpStatus } from "../constants/index.js";
 import type { Registration } from "../types/index.js";
@@ -75,8 +76,7 @@ export async function registerForEvent(
   }
 
   // 6. Check capacity limits
-  const currentCapacity = allRegistrations.filter((reg: Registration) => reg.eventId === eventId).length;
-  if (currentCapacity >= event.capacity) {
+  if (isEventFull(allRegistrations, event, email)) {
     throw new ApiError(
       HttpStatus.BAD_REQUEST,
       "This event is at full capacity.",

@@ -1,5 +1,6 @@
 import type { Request, Response } from "express";
 import { getEventDetails } from "../services/event.service.js";
+import { isEventFull, ORDER_EXPIRY_MINUTES } from "../services/capacity.service.js";
 import { sendRegistrationConfirmationEmail } from "../services/email.service.js";
 import { findAllRegistrations, createRegistration, replacePendingRegistration, updatePaymentStatus } from "../repositories/index.js";
 import { ApiError } from "../utils/index.js";
@@ -46,8 +47,7 @@ async function validateEventRegistrationRules(eventId: string, email: string) {
     existingRegistrationId = existing.registrationId;
   }
 
-  const currentCapacity = allRegistrations.filter((reg: Registration) => reg.eventId === eventId).length;
-  if (currentCapacity >= event.capacity) {
+  if (isEventFull(allRegistrations, event, email)) {
     throw new ApiError(HttpStatus.BAD_REQUEST, "This event is at full capacity.");
   }
 
@@ -153,6 +153,7 @@ export async function createOrder(req: Request, res: Response): Promise<void> {
     order_amount: finalAmount,
     order_currency: "INR",
     order_id: orderId,
+    order_expiry_time: new Date(Date.now() + ORDER_EXPIRY_MINUTES * 60_000).toISOString(),
     customer_details: {
       customer_id: `cust_${email.replace(/[^a-zA-Z0-9]/g, "")}_${Date.now()}`,
       customer_phone: input.phone || "9999999999",
