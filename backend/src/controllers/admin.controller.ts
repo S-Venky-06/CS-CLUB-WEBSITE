@@ -7,6 +7,7 @@ import {
   deleteEvent as removeEvent 
 } from "../repositories/event.repository.js";
 import {
+  applyAttendanceMarks,
   findAllRegistrations,
   updateAttendance,
   updatePaymentStatus
@@ -41,8 +42,8 @@ import {
 } from "../repositories/announcement.repository.js";
 
 import { purgeCache } from "../services/cache.service.js";
-import { runInBackground } from "../utils/runInBackground.js";
 import { countPlacesTaken } from "../services/capacity.service.js";
+import { isComplete } from "../services/registration.service.js";
 import { findClubData } from "../repositories/registrationContext.repository.js";
 
 /** Served from Vercel's edge for a minute, then refreshed behind the scenes. */
@@ -53,6 +54,39 @@ function assertTeamLimits({ teamMin, teamMax }: { teamMin: number; teamMax: numb
     throw new ApiError(HttpStatus.BAD_REQUEST, "The smallest team size cannot be larger than the largest.");
   }
 }
+
+/** Failed emails sent again per request, to stay inside the request time and Sheets limits. */
+const RESEND_BATCH = 15;
+
+/**
+ * GET /api/v1/admin/summary
+ * What needs attention, from a single spreadsheet read.
+ */
+export const getAdminSummary = asyncHandler(
+  async (_req: Request, res: Response): Promise<void> => {
+    const { events, settings, registrations } = await findClubData();
+    const unpaid = (eventId?: string) =>
+      registrations.filter((reg) => reg.paymentStatus === "PENDING" && (!eventId || reg.eventId === eventId)).length;
+
+    sendResponse(res, HttpStatus.OK, "Summary retrieved successfully.", {
+      registrationOpen: settings.registrationOpen,
+      totalEvents: events.length,
+      totalRegistrations: registrations.length,
+      failedEmails: registrations.filter((reg) => isComplete(reg) && reg.emailStatus === "FAILED").length,
+      activeEvents: events.filter((event) => event.status === "active").map((event) => {
+        const complete = registrations.filter((reg) => reg.eventId === event.eventId && isComplete(reg));
+        return {
+          ...event,
+          placesTaken: countPlacesTaken(registrations, event.eventId),
+          registered: complete.length,
+          people: complete.reduce((total, reg) => total + 1 + (reg.teamMembers?.length ?? 0), 0),
+          present: complete.reduce((total, reg) => total + reg.attendedMembers.length, 0),
+          unpaid: unpaid(event.eventId),
+        };
+      }),
+    });
+  },
+);
 
 /**
  * GET /api/v1/admin/events
@@ -230,6 +264,21 @@ export const putAdminAttendance = asyncHandler(
 );
 
 /**
+ * POST /api/v1/admin/attendance
+ * Marks individual people present or absent. Sending the same marks again is harmless.
+ */
+export const postAdminAttendanceMarks = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const { saved, unknown } = await applyAttendanceMarks(req.body.marks);
+    if (saved.length > 0) {
+      const list = saved.map((mark) => `${mark.rollNumber} ${mark.present ? "present" : "absent"}`).join(", ");
+      logActivity(req.session.user!.email, "UPDATE_ATTENDANCE", `Check-in: ${list}`);
+    }
+    sendResponse(res, HttpStatus.OK, "Attendance updated successfully.", { saved, unknown });
+  },
+);
+
+/**
  * PUT /api/v1/admin/registrations/:registrationId/payment-status
  * Updates the payment status for a specific registration.
  */
@@ -275,15 +324,45 @@ export const postAdminResendEmail = asyncHandler(
     const event = await findEventById(registration.eventId);
     const eventTitle = event ? event.title : "Featured Event";
 
-    // Re-trigger the email service asynchronously
-    runInBackground(sendRegistrationConfirmationEmail(registration, eventTitle));
+    // Waits for the result, so the admin is told whether the email really went out.
+    const emailStatus = await sendRegistrationConfirmationEmail(registration, eventTitle);
+    logActivity(req.session.user!.email, "RESEND_EMAIL", `Resent confirmation email for registration ${registrationId}: ${emailStatus}`);
+    if (emailStatus !== "SENT") {
+      throw new ApiError(HttpStatus.BAD_GATEWAY, "The email could not be sent. Try again later.");
+    }
 
-    logActivity(req.session.user!.email, "RESEND_EMAIL", `Triggered confirmation email resend for registration ${registrationId}`);
-
-    sendResponse(res, HttpStatus.OK, "Email resend triggered successfully.", {
-      registrationId,
-    });
+    sendResponse(res, HttpStatus.OK, "Email sent.", { registrationId, emailStatus });
   }
+);
+
+/**
+ * POST /api/v1/admin/registrations/resend-failed-emails
+ * Sends confirmations that failed earlier, a few at a time. `remaining` says how many are left.
+ */
+export const postAdminResendFailedEmails = asyncHandler(
+  async (req: Request, res: Response): Promise<void> => {
+    const { events, registrations } = await findClubData();
+    const failed = registrations.filter((reg) => isComplete(reg) && reg.emailStatus === "FAILED");
+    const titles = new Map(events.map((event) => [event.eventId, event.title]));
+
+    const sentIds: string[] = [];
+    for (const registration of failed.slice(0, RESEND_BATCH)) {
+      const title = titles.get(registration.eventId) ?? "Cybersecurity Club event";
+      const status = await sendRegistrationConfirmationEmail(registration, title);
+      // If one fails now, the rest almost certainly will too (for example, a daily sending limit).
+      if (status !== "SENT") break;
+      sentIds.push(registration.registrationId);
+    }
+
+    if (sentIds.length > 0) {
+      logActivity(req.session.user!.email, "RESEND_EMAIL", `Resent ${sentIds.length} failed confirmation email(s)`);
+    }
+    sendResponse(res, HttpStatus.OK, `${sentIds.length} email(s) sent.`, {
+      sentIds,
+      remaining: failed.length - sentIds.length,
+      stopped: sentIds.length < Math.min(failed.length, RESEND_BATCH),
+    });
+  },
 );
 
 /**

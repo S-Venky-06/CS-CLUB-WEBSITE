@@ -199,6 +199,65 @@ export async function updateAttendance(
   });
 }
 
+export interface AttendanceMark {
+  registrationId: string;
+  rollNumber: string;
+  present: boolean;
+}
+
+/**
+ * Marks individual people present or absent, using one read and one write for the whole list.
+ * Everyone not in the list keeps the attendance that is in the sheet at that moment, so two
+ * admins checking in members of the same team don't undo each other.
+ */
+export async function applyAttendanceMarks(marks: AttendanceMark[]): Promise<{ saved: AttendanceMark[]; unknown: AttendanceMark[] }> {
+  const sheets = getSheetsClient();
+  const response = await sheets.spreadsheets.values.get({
+    spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+    range: "Registrations!A2:R10000",
+  });
+
+  const people = new Map<string, { row: number; rolls: Set<string>; present: Set<string> }>();
+  (response.data.values || []).forEach((cells: any[], index: number) => {
+    if (!cells[0]) return;
+    const registration = parseRegistrationRow(cells);
+    people.set(registration.registrationId, {
+      row: index + 2,
+      rolls: new Set([registration.rollNumber, ...(registration.teamMembers || []).map((member) => member.rollNumber)]),
+      present: new Set(registration.attendedMembers),
+    });
+  });
+
+  const saved: AttendanceMark[] = [];
+  const unknown: AttendanceMark[] = [];
+  const changed = new Set<string>();
+  for (const mark of marks) {
+    const registration = people.get(mark.registrationId);
+    if (!registration?.rolls.has(mark.rollNumber)) {
+      unknown.push(mark);
+      continue;
+    }
+    if (mark.present) registration.present.add(mark.rollNumber);
+    else registration.present.delete(mark.rollNumber);
+    changed.add(mark.registrationId);
+    saved.push(mark);
+  }
+
+  if (changed.size > 0) {
+    await sheets.spreadsheets.values.batchUpdate({
+      spreadsheetId: env.GOOGLE_SPREADSHEET_ID,
+      requestBody: {
+        valueInputOption: "RAW",
+        data: [...changed].map((id) => {
+          const { row, present } = people.get(id)!;
+          return { range: `Registrations!L${row}`, values: [[JSON.stringify([...present])]] };
+        }),
+      },
+    });
+  }
+  return { saved, unknown };
+}
+
 /**
  * Updates the payment status cell for a specific registration.
  * Column M is 'paymentStatus'.

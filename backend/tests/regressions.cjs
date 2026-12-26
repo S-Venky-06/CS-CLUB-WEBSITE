@@ -416,3 +416,42 @@ test('settings are saved in one write and admin actions are still logged', async
   assert.deepEqual(writes.map(write => write.requestBody.values), [[['clubGithub', 'https://github.com/example']]]);
   assert.equal(activity.length, 1);
 });
+
+test('check-in marks one person without undoing the rest of the team', async (t) => {
+  t.after(resetData);
+  const mates = JSON.stringify([{ name: 'B', email: 'b@example.test', phone: '1234567890', rollNumber: 'R2', branch: 'CSE', section: 'A' }]);
+  registrationRows = [['REG-A', 'e', 'a@example.test', 'A', '', '', '', '', '', 'R1', '', '["R1"]', 'CONFIRMED', '', '2', mates]];
+  batchUpdates.length = 0;
+  const response = await call('/admin/attendance', { marks: [
+    { registrationId: 'REG-A', rollNumber: 'R2', present: true }, { registrationId: 'REG-A', rollNumber: 'R9', present: true }] });
+  assert.equal(response.status, 200);
+  const { data } = await response.json();
+  assert.deepEqual([data.saved.length, data.unknown.length], [1, 1]);
+  assert.deepEqual(batchUpdates[0].requestBody.data, [{ range: 'Registrations!L2', values: [['["R1","R2"]']] }]);
+  assert.equal((await call('/admin/attendance', { marks: [] })).status, 422);
+  assert.equal((await call('/admin/attendance', { marks: [{ registrationId: 'REG-A', rollNumber: 'R2', present: 'yes' }] })).status, 422);
+});
+
+test('the summary counts people, unpaid places and failed emails', async (t) => {
+  t.after(resetData);
+  const mates = JSON.stringify([{ name: 'B', email: 'b@example.test', phone: '1234567890', rollNumber: 'R2', branch: 'CSE', section: 'A' }]);
+  eventRows = [openEvent('sum', 50)];
+  registrationRows = [
+    ['REG-A', 'sum', 'a@example.test', 'A', '', '', '', '', '', 'R1', '', '["R1"]', 'CONFIRMED', '', '2', mates, 'FAILED'],
+    ['REG-B', 'sum', 'c@example.test', 'C', new Date().toISOString(), '', '', '', '', 'R3', '', '[]', 'PENDING', '', '1', '', ''],
+  ];
+  const { data } = await (await call('/admin/summary')).json();
+  assert.equal(data.failedEmails, 1);
+  assert.deepEqual((({ placesTaken, registered, people, present, unpaid }) => ({ placesTaken, registered, people, present, unpaid }))(data.activeEvents[0]),
+    { placesTaken: 2, registered: 1, people: 2, present: 1, unpaid: 1 });
+});
+
+test('resending an email reports failure instead of claiming success', async (t) => {
+  t.after(resetData);
+  eventRows = [openEvent('mail', 0)];
+  registrationRows = [['REG-M', 'mail', 'm@example.test', 'M', '', '', '', '', '', 'R1', '', '[]', 'FREE', '', '1', '', 'FAILED']];
+  // No email key is set in tests, so nothing can be sent.
+  assert.equal((await call('/admin/registrations/REG-M/resend-email', {})).status, 502);
+  const { data } = await (await call('/admin/registrations/resend-failed-emails', {})).json();
+  assert.deepEqual(data, { sentIds: [], remaining: 1, stopped: true });
+});

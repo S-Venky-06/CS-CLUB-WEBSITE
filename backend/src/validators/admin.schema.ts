@@ -14,6 +14,14 @@ export const attendanceSchema = z.object({
   attendedMembers: z.array(z.string().trim().min(1).max(20)).max(4)
     .refine(values => new Set(values).size === values.length, "Attendance must not contain duplicate roll numbers."),
 });
+export const attendanceMarksSchema = z.object({
+  marks: z.array(z.object({
+    registrationId: z.string().trim().min(1).max(100),
+    // Compared with the sheet as it is, including anything odd typed there by hand.
+    rollNumber: z.string().min(1).max(100),
+    present: z.boolean(),
+  })).min(1).max(100),
+});
 export const paymentStatusSchema = z.object({ status: z.enum(["PENDING", "CONFIRMED", "SUCCESS", "FREE", "FAILED"]) });
 export const announcementSchema = z.object({
   title: z.string().trim().max(150).optional(),

@@ -2,6 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { clearAdmin } from "@/lib/admin-store";
 import { SESSION_EXPIRED, Unreachable, callApi } from "@/lib/api";
 import { forgetDrafts } from "@/lib/draft";
 
@@ -88,6 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const expire = () => {
       setUser(null);
       save(null);
+      clearAdmin();
     };
     window.addEventListener(SESSION_EXPIRED, expire);
     void checkSession();
@@ -116,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     save(null);
     // College computers are shared, so nothing typed into a form should outlive the session.
     forgetDrafts();
+    clearAdmin();
     setUser(null);
     await request;
   }, []);

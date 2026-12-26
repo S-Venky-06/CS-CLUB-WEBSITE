@@ -12,11 +12,11 @@ export const sendRegistrationConfirmationEmail = async (
   eventTitle: string,
   /** `once` marks automatic mail with a key the provider can use to drop duplicates. */
   options: { once?: boolean } = {},
-) => {
+): Promise<"SENT" | "FAILED" | "SKIPPED"> => {
   try {
     if (!env.BREVO_API_KEY) {
       console.warn("BREVO_API_KEY is not set. Skipping email sending.");
-      return;
+      return "SKIPPED";
     }
 
     const payload = {
@@ -132,8 +132,10 @@ export const sendRegistrationConfirmationEmail = async (
     await apiInstance.transactionalEmails.sendTransacEmail(payload);
     console.log(`Confirmation email sent to ${registration.email}.`);
     await updateEmailStatus(registration.registrationId, "SENT").catch(e => console.error("Could not update emailStatus:", e));
+    return "SENT";
   } catch (error) {
     console.error("Failed to send Brevo email:", error);
     await updateEmailStatus(registration.registrationId, "FAILED").catch(e => console.error("Could not update emailStatus:", e));
+    return "FAILED";
   }
 };
