@@ -1,9 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import { useEffect, useState } from "react";
 import { useAuth, type SessionUser } from "@/components/providers/AuthProvider";
 import Button from "@/components/ui/Button";
 import Dialog from "@/components/ui/Dialog";
+import Icon from "@/components/ui/icons";
 import { API_URL } from "@/lib/api";
 import { loadDraft, loadOrder, startDraft, type Draft } from "@/lib/draft";
 import { closedReason, formatPrice, isComplete, type OpenEvent, type Registration } from "@/lib/events";
@@ -174,7 +176,7 @@ function RegisterButton({ signedIn, loading, done, unpaid, reason, price, free, 
   if (done) {
     return (
       <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-        <p className="text-lg font-semibold text-ok">You&apos;re registered</p>
+        <p className="flex items-center gap-2 text-lg font-semibold text-ok"><Icon name="check" className="size-5" />You&apos;re registered</p>
         <Button variant="quiet" onClick={onDetails}>See your registration</Button>
       </div>
     );
@@ -200,6 +202,7 @@ function RegisterButton({ signedIn, loading, done, unpaid, reason, price, free, 
 function Details({ registration, email, fresh }: { registration: Registration | null; email: string; fresh: boolean }) {
   return (
     <div className="space-y-5">
+      {fresh && <OpeningLock />}
       <p>
         {registration?.emailStatus === "FAILED"
           ? "Your place is confirmed, but the confirmation email didn't go out. Contact the club to get the details."
@@ -217,6 +220,16 @@ function Details({ registration, email, fresh }: { registration: Registration | 
           ))}
         </dl>
       )}
+    </div>
+  );
+}
+
+/** The home page's lock, opening for someone who just got their place. */
+function OpeningLock() {
+  return (
+    <div className="relative mx-auto -mb-2 -mt-4 size-52 bg-[radial-gradient(closest-side,rgb(244_120_32/0.28),transparent)]" aria-hidden="true">
+      <Image src="/lock/open-down.webp" alt="" fill loading="eager" sizes="13rem" className="unlock-open" />
+      <Image src="/lock/closed.webp" alt="" fill loading="eager" sizes="13rem" className="unlock-closed" />
     </div>
   );
 }

@@ -27,13 +27,19 @@ export default function Overview() {
     <>
       <PageHead title="Overview" />
       <Stale error={error} onRetry={reload} />
+      <dl className="mb-10 grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Total label="Registrations so far" value={data.totalRegistrations} />
+        <Total label="Events so far" value={data.totalEvents} />
+        <Total label={data.activeEvents.length === 1 ? "Active event" : "Active events"} value={data.activeEvents.length} />
+        <Total label="Registration" value={data.registrationOpen ? "On" : "Off"} />
+      </dl>
 
       <section aria-labelledby="attention">
         <h2 id="attention" className="text-xl">Needs attention</h2>
         {nothing ? (
           <p className="mt-2 text-haze">Nothing right now.</p>
         ) : (
-          <ul className="mt-3 divide-y divide-rule border-y border-rule">
+          <ul className="mt-3 glass-card overflow-clip divide-y divide-rule">
             {!data.registrationOpen && (
               <Item text="Registration is switched off, so nobody can sign up.">
                 <Link href="/dashboard/settings" className={buttonClass("quiet", "small")}>Open settings</Link>
@@ -60,7 +66,7 @@ export default function Overview() {
           <p className="mt-2 text-haze">No event is active. <Link href="/dashboard/events" className="text-paper underline underline-offset-4">Add or reopen one</Link> to take registrations.</p>
         )}
         {data.activeEvents.map((event) => (
-          <article key={event.eventId} className="mt-4 flex flex-col gap-6 rounded-lg bg-raised p-5 sm:flex-row sm:items-center sm:p-6">
+          <article key={event.eventId} className="glass-prominent glass-line mt-4 flex flex-col gap-6 p-5 sm:flex-row sm:items-center sm:gap-9 sm:p-8">
             <SignalArcs taken={event.capacity > 0 ? event.placesTaken / event.capacity : 0} className="size-32 shrink-0 sm:size-40" />
             <div className="min-w-0">
               <h3 className="text-2xl">{event.title}</h3>
@@ -79,15 +85,22 @@ export default function Overview() {
           </article>
         ))}
       </section>
-
-      <p className="mt-10 text-haze">Since the club started using this site: {data.totalEvents} events and {data.totalRegistrations} registrations.</p>
     </>
+  );
+}
+
+function Total({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="glass-card glass-line flex flex-col-reverse p-4 sm:p-5">
+      <dt className="text-sm text-haze">{label}</dt>
+      <dd className="font-heading text-3xl font-bold tabular-nums sm:text-4xl">{value}</dd>
+    </div>
   );
 }
 
 function Item({ text, children }: { text: string; children: React.ReactNode }) {
   return (
-    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+    <li className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
       <span>{text}</span>
       <span className="flex flex-wrap gap-2">{children}</span>
     </li>

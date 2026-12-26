@@ -204,82 +204,85 @@ export default function LockScene({ children, next, stats }: { children: ReactNo
   return (
     <section ref={section} data-flying={flying || undefined} data-open={opened || undefined} className="lock-scene">
       <div ref={stage} className="lock-stage">
-        <div className="lock-glow" aria-hidden="true" />
-        <div className="lock-layout">
-          <div
-            ref={anchor}
-            className="lock-anchor"
-            data-drawn={drawn || undefined}
-            onPointerDown={grab}
-            onPointerMove={drag}
-            onPointerUp={letGo}
-            onPointerCancel={letGo}
-            onPointerLeave={() => lock.current?.hover(-1)}
-          >
-            <div className="lock-still">
-              <Image src="/lock/closed.webp" alt="" fill loading="eager" fetchPriority="low" sizes="(min-width: 1024px) 46rem, 100vw" className={opened && !drawn ? "opacity-0" : ""} />
-              {opened && !drawn && (
-                <>
-                  <Image src="/lock/open.webp" alt="" fill sizes="46rem" className="max-lg:hidden" />
-                  <Image src="/lock/open-down.webp" alt="" fill sizes="100vw" className="lg:hidden" />
-                </>
-              )}
+        {/* The first screen. The photo comes after it, until scripts lay the photo behind the keyhole. */}
+        <div className="lock-first">
+          <div className="lock-glow" aria-hidden="true" />
+          <div className="lock-layout">
+            <div
+              ref={anchor}
+              className="lock-anchor"
+              data-drawn={drawn || undefined}
+              onPointerDown={grab}
+              onPointerMove={drag}
+              onPointerUp={letGo}
+              onPointerCancel={letGo}
+              onPointerLeave={() => lock.current?.hover(-1)}
+            >
+              <div className="lock-still">
+                <Image src="/lock/closed.webp" alt="" fill loading="eager" fetchPriority="low" sizes="(min-width: 1024px) 46rem, 100vw" className={opened && !drawn ? "opacity-0" : ""} />
+                {opened && !drawn && (
+                  <>
+                    <Image src="/lock/open.webp" alt="" fill sizes="46rem" className="unlock-open max-lg:hidden" />
+                    <Image src="/lock/open-down.webp" alt="" fill sizes="100vw" className="unlock-open lg:hidden" />
+                  </>
+                )}
+              </div>
+              {RINGS.map((_, ring) => (
+                <input
+                  key={ring}
+                  ref={(element) => { sliders.current[ring] = element; }}
+                  type="range"
+                  min={-180}
+                  max={180}
+                  defaultValue={90}
+                  aria-label={`${names[ring]}, degrees from open`}
+                  className="lock-slider"
+                  hidden={!drawn || opened}
+                  onFocus={() => lock.current?.hover(ring)}
+                  onBlur={() => lock.current?.hover(-1)}
+                  onKeyDown={(event) => key(event, ring)}
+                  onChange={() => undefined}
+                />
+              ))}
             </div>
-            {RINGS.map((_, ring) => (
-              <input
-                key={ring}
-                ref={(element) => { sliders.current[ring] = element; }}
-                type="range"
-                min={-180}
-                max={180}
-                defaultValue={90}
-                aria-label={`${names[ring]}, degrees from open`}
-                className="lock-slider"
-                hidden={!drawn || opened}
-                onFocus={() => lock.current?.hover(ring)}
-                onBlur={() => lock.current?.hover(-1)}
-                onKeyDown={(event) => key(event, ring)}
-                onChange={() => undefined}
-              />
-            ))}
+
+            <div ref={words} className="lock-words">
+              <p className="lock-badge">
+                <Icon name="terminal" className="size-4 text-orange" />
+                <span className="font-bold text-orange">$</span>
+                <span role="status">{opened ? "Access granted" : "Defending the Digital Frontier"}</span>
+                <span className="lock-caret" />
+              </p>
+              <h1 className="lock-title">
+                <span className="block">CYBERSECURITY</span>
+                <span className="gradient-text block">CLUB OF GCET</span>
+              </h1>
+              <p className="lock-tagline"><span>Learn • Secure • Innovate</span></p>
+              <p className="lock-about">
+                A student-driven community at GCET dedicated to fostering cybersecurity excellence through hands-on
+                workshops, CTF competitions, and collaborative research in digital defense.
+              </p>
+              <div className="lock-actions flex gap-3 sm:gap-4 max-[24rem]:gap-2">
+                <Link href="/events" className={buttonClass("main", "large", "group flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>
+                  Explore events <Icon name="arrow-right" className="size-5 transition-transform group-hover:translate-x-1" />
+                </Link>
+                <a href="#about" className={buttonClass("quiet", "large", "flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>Learn more</a>
+              </div>
+              {stats}
+            </div>
           </div>
 
-          <div ref={words} className="lock-words">
-            <p className="lock-badge">
-              <Icon name="terminal" className="size-4 text-orange" />
-              <span className="font-bold text-orange">$</span>
-              <span role="status">{opened ? "Access granted" : "Defending the Digital Frontier"}</span>
-              <span className="lock-caret" />
-            </p>
-            <h1 className="lock-title">
-              <span className="block">CYBERSECURITY</span>
-              <span className="gradient-text block">CLUB OF GCET</span>
-            </h1>
-            <p className="lock-tagline"><span>Learn • Secure • Innovate</span></p>
-            <p className="lock-about">
-              A student-driven community at GCET dedicated to fostering cybersecurity excellence through hands-on
-              workshops, CTF competitions, and collaborative research in digital defense.
-            </p>
-            <div className="lock-actions flex gap-3 sm:gap-4 max-[24rem]:gap-2">
-              <Link href="/events" className={buttonClass("main", "large", "group flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>
-                Explore events <Icon name="arrow-right" className="size-5 transition-transform group-hover:translate-x-1" />
-              </Link>
-              <a href="#about" className={buttonClass("quiet", "large", "flex-1 whitespace-nowrap uppercase tracking-wide max-sm:min-h-12 max-sm:px-3 max-sm:text-sm max-[24rem]:gap-1 max-[24rem]:text-xs sm:flex-none sm:text-base")}>Learn more</a>
-            </div>
-            {stats}
-          </div>
+          <p ref={hint} className="lock-hint">
+            {opened ? (
+              <span>Keep scrolling to go through the keyhole</span>
+            ) : (
+              <button type="button" onClick={openIt}>Turn the rings to break the lock, or <span>open it for me</span></button>
+            )}
+          </p>
+
+          <canvas ref={canvas} aria-hidden="true" className="lock-canvas" data-drawn={drawn || undefined} />
+          <div ref={strip} className="lock-strip">{children}</div>
         </div>
-
-        <p ref={hint} className="lock-hint">
-          {opened ? (
-            <span>Keep scrolling to go through the keyhole</span>
-          ) : (
-            <button type="button" onClick={openIt}>Turn the rings to break the lock, or <span>open it for me</span></button>
-          )}
-        </p>
-
-        <canvas ref={canvas} aria-hidden="true" className="lock-canvas" data-drawn={drawn || undefined} />
-        <div ref={strip} className="lock-strip">{children}</div>
         <div ref={rim} className="lock-rim" aria-hidden="true" />
 
         <div ref={photo} className="lock-photo">

@@ -49,9 +49,9 @@ export default function Announcements() {
           <h2 id="published" className="text-xl">Published</h2>
           {!data && <Loading error={error} onRetry={reload} />}
           {data?.length === 0 && <p className="mt-2 text-haze">Nothing yet. Write the first one here.</p>}
-          <ul className="mt-3 divide-y divide-rule border-y border-rule empty:hidden">
+          <ul className="mt-3 glass-card overflow-clip divide-y divide-rule empty:hidden">
             {data?.map((item) => (
-              <li key={item.announcementId} className="py-4">
+              <li key={item.announcementId} className="px-4 py-4 sm:px-5">
                 <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg">
                   {item.title || "Announcement"}
                   {item.active ? <Status tone="ok">Showing</Status> : <Status tone="wait">Hidden</Status>}
@@ -100,7 +100,7 @@ function Compose({ onPublished }: { onPublished: (item: AdminAnnouncement) => vo
   }
 
   return (
-    <form noValidate onSubmit={(event) => void publish(event)} className="space-y-5 self-start rounded-lg bg-raised p-5">
+    <form noValidate onSubmit={(event) => void publish(event)} className="space-y-5 glass-card glass-line self-start p-5">
       <h2 className="text-xl">New announcement</h2>
       <TextField id="title" label="Title" maxLength={150} value={title} onChange={(event) => setTitle(event.target.value)} />
       <TextArea id="message" label="Message" rows={5} maxLength={2000} value={message} error={error} onChange={(event) => { setMessage(event.target.value); setError(""); }} />

@@ -169,7 +169,10 @@ export default function RegistrationForm({ event, user, start, atReview, phase, 
       >
         <div ref={body} className="space-y-5">
           <div>
-            <p className="text-sm text-haze">Step {position + 1} of {steps.length}</p>
+            <div className="mb-4 flex gap-1.5" aria-hidden="true">
+              {steps.map((each, i) => <span key={each} className={`h-1 flex-1 rounded-full transition-colors ${i <= position ? "bg-linear-to-r from-pink to-orange" : "bg-rule"}`} />)}
+            </div>
+            <p className="text-sm font-semibold text-orange-bright">Step {position + 1} of {steps.length}</p>
             <h3 tabIndex={-1} className="mt-1 text-2xl outline-none">{stepTitles[step]}</h3>
           </div>
 
@@ -181,7 +184,7 @@ export default function RegistrationForm({ event, user, start, atReview, phase, 
                   {Array.from({ length: event.teamMax - event.teamMin + 1 }, (_, i) => event.teamMin + i).map((size) => (
                     <label
                       key={size}
-                      className="flex min-h-14 cursor-pointer flex-col justify-center rounded-lg border border-line px-3.5 py-2 has-checked:border-paper has-checked:bg-violet has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-paper"
+                      className="flex min-h-14 cursor-pointer flex-col justify-center rounded-xl border border-line bg-ink px-3.5 py-2 transition has-checked:border-orange has-checked:bg-orange/15 has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-paper"
                     >
                       <input
                         type="radio"

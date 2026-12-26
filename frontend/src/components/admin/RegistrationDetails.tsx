@@ -100,7 +100,7 @@ function Payment({ registration }: { registration: AdminRegistration }) {
         {choice === null && <Button variant="quiet" size="small" onClick={() => setChoice(registration.paymentStatus === "SUCCESS" ? "CONFIRMED" : registration.paymentStatus ?? "PENDING")}>Change</Button>}
       </div>
       {choice !== null && (
-        <div className="mt-4 space-y-4 rounded-lg bg-ink p-4">
+        <div className="mt-4 space-y-4 rounded-xl border border-rule bg-ink p-4">
           <SelectField
             id="payment-status"
             label="Payment status"

@@ -45,9 +45,9 @@ export default function Events() {
   }
 
   const list = (items: ClubEvent[]) => (
-    <ul className="mt-3 divide-y divide-rule border-y border-rule">
+    <ul className="mt-3 glass-card overflow-clip divide-y divide-rule">
       {items.map((event) => (
-        <li key={event.eventId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4">
+        <li key={event.eventId} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 py-4 sm:px-5">
           <div className="min-w-0 max-w-2xl">
             <h3 className="flex flex-wrap items-center gap-x-3 gap-y-1 text-lg">
               {event.title}

@@ -50,11 +50,11 @@ export default function Members() {
       <div className="max-w-3xl">
         <TextField id="member-search" type="search" label="Search" placeholder="Name or email" value={search} onChange={(event) => setSearch(event.target.value)} />
         {matching.length === 0 && <p className="py-6 text-haze">{data.length === 0 ? "Nobody has been added yet." : "Nobody matches that."}</p>}
-        <ul className="mt-4 divide-y divide-rule">
+        <ul className="mt-5 glass-card overflow-clip divide-y divide-rule empty:hidden">
           {shown.map((member) => {
             const you = member.email.toLowerCase() === user?.email.toLowerCase();
             return (
-              <li key={member.email} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-3">
+              <li key={member.email} className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
                   <p className="font-semibold">{member.name || "No name"}{you && <span className="font-normal text-haze"> (you)</span>}</p>
                   <p className="break-all text-haze">{member.email}</p>

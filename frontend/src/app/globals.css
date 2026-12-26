@@ -27,6 +27,15 @@
   unicode-range: U+20B9;
 }
 
+/* `--p` is how far a scene has travelled through the screen, from 0 to 1. Scrolling sets it on the parts
+   that move. It starts at 1, the finished state, for people without scripts or with reduced motion.
+   It isn't inherited, so changing it restyles one element and not everything inside it. */
+@property --p {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 1;
+}
+
 @layer base {
   html {
     color-scheme: dark;
@@ -132,7 +141,7 @@
 
   .btn-glow {
     /* The bright end starts after the words, which keeps white text readable. */
-    background-image: linear-gradient(90deg, #7A1D5C, #B23A87 50%, #C64D63 82%, #F47820);
+    background-image: linear-gradient(90deg, #7A1D5C, #B23A87 50%, #C0485F calc(100% - 1.1rem), #F47820);
     color: #fff;
     box-shadow: 0 0.4rem 1.4rem -0.3rem rgb(244 120 32 / 0.55);
   }
@@ -203,6 +212,129 @@
     color: var(--color-orange-bright);
   }
 
+  /* ----- Parts that move with scrolling ----- */
+  /* Headings arrive narrow and spread out to full width. A transform, so lines never re-wrap. */
+  .stretch-in {
+    transform: scaleX(calc(0.62 + 0.38 * var(--p)));
+    transform-origin: 0 50%;
+  }
+
+  .dial {
+    transform: rotate(calc((var(--p) - 1) * 90deg));
+    will-change: transform;
+  }
+
+  .dots-lit {
+    clip-path: inset(0 0 calc(var(--p) * 100%) 0);
+  }
+
+  /* ----- Photos in the club's black and white ----- */
+  /* A grey layer over the photo. Fading it out is cheaper than fading a filter. */
+  .grey-photo {
+    position: relative;
+    isolation: isolate;
+    overflow: clip;
+  }
+
+  .grey-photo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-color: #808080;
+    mix-blend-mode: saturation;
+    transition: opacity 0.5s;
+  }
+
+  .grey-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: linear-gradient(transparent 60%, rgb(10 7 16 / 0.8));
+  }
+
+  .grey-photo img {
+    transition: transform 0.7s cubic-bezier(0.2, 0.9, 0.2, 1);
+  }
+
+  .member-card:is(:hover, :focus-within) .grey-photo::before {
+    opacity: 0;
+  }
+
+  .member-card:hover .grey-photo img {
+    transform: scale(1.05);
+  }
+
+  /* A phone has no pointer to hover with, so faces turn to colour in the middle of the screen. */
+  @media (hover: none) and (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .grey-photo::before {
+        animation: in-colour linear both;
+        animation-timeline: view();
+      }
+    }
+  }
+
+  /* ----- Tabs ----- */
+  @media (prefers-reduced-motion: no-preference) {
+    .tab-panel {
+      animation: arrive 0.4s ease-out;
+    }
+
+    .tab-panel .dots-lit {
+      animation: dots-fall 1.8s 0.4s ease-in-out both;
+    }
+
+    /* The lock that opens once someone is registered. */
+    .unlock-closed {
+      animation: unlock-out 0.35s 0.7s ease-in both;
+    }
+
+    .unlock-open {
+      animation: unlock-in 0.7s 0.85s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+    }
+
+    .glitch::before {
+      animation: glitch 3.4s steps(1) infinite;
+    }
+
+    .glitch::after {
+      animation: glitch 2.7s steps(1) infinite reverse;
+    }
+  }
+
+  .unlock-closed {
+    opacity: 0;
+  }
+
+  /* The light in the picture fades out before the picture ends. */
+  .unlock-open {
+    mask-image: radial-gradient(closest-side, #000 86%, transparent);
+  }
+
+  /* ----- The page that doesn't exist ----- */
+  .glitch {
+    position: relative;
+  }
+
+  .glitch::before,
+  .glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    color: var(--color-pink);
+    opacity: 0.75;
+    clip-path: inset(18% 0 58%);
+    transform: translateX(-0.04em);
+  }
+
+  .glitch::after {
+    color: var(--color-orange);
+    clip-path: inset(62% 0 14%);
+    transform: translateX(0.04em);
+  }
+
   /* ----- Behind every public page ----- */
   .backdrop {
     position: fixed;
@@ -239,6 +371,11 @@
 
     .backdrop::before {
       animation: drift 16s ease-in-out infinite alternate;
+    }
+
+    /* The admin pages keep still. */
+    .backdrop-still::before {
+      animation: none;
     }
 
     .live-dot {
@@ -356,6 +493,83 @@
     .signal-live.signal-2 {
       animation-delay: 1.15s;
     }
+  }
+}
+
+@keyframes in-colour {
+  0%, 35%, 68%, 100% {
+    opacity: 1;
+  }
+
+  45%, 58% {
+    opacity: 0;
+  }
+}
+
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(1rem);
+  }
+}
+
+@keyframes dots-fall {
+  from {
+    clip-path: inset(0);
+  }
+
+  to {
+    clip-path: inset(0 0 100% 0);
+  }
+}
+
+@keyframes unlock-out {
+  from {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+
+@keyframes unlock-in {
+  from {
+    opacity: 0;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes glitch {
+  0%, 100% {
+    clip-path: inset(18% 0 58%);
+    transform: translateX(-0.04em);
+  }
+
+  12% {
+    clip-path: inset(70% 0 8%);
+    transform: translateX(0.06em);
+  }
+
+  18% {
+    clip-path: inset(40% 0 44%);
+    transform: translateX(-0.08em);
+  }
+
+  24% {
+    clip-path: inset(8% 0 80%);
+    transform: translateX(0.03em);
+  }
+
+  60% {
+    clip-path: inset(52% 0 30%);
+    transform: translateX(-0.05em);
+  }
+
+  66% {
+    clip-path: inset(30% 0 62%);
+    transform: translateX(0.08em);
   }
 }
 

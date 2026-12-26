@@ -48,13 +48,13 @@ export default function Settings() {
       <PageHead title="Settings" />
       <Stale error={error} onRetry={reload} />
       {!reachable && (
-        <p role="alert" className="mb-6 max-w-3xl rounded-lg border border-bad px-4 py-3">
+        <p role="alert" className="mb-6 max-w-3xl rounded-xl border border-bad bg-bad/10 px-4 py-3">
           The club&apos;s spreadsheet can&apos;t be reached, so nothing can be saved or registered. Check that it still exists and is shared with the website&apos;s service account.
         </p>
       )}
 
-      <div className="max-w-3xl space-y-10">
-        <section aria-labelledby="registration" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-lg bg-raised p-5 sm:p-6">
+      <div className="max-w-3xl space-y-5">
+        <section aria-labelledby="registration" className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4 glass-prominent glass-line p-5 sm:p-7">
           <div className="max-w-md">
             <h2 id="registration" className="text-xl">Registration is {open ? "on" : "off"}</h2>
             <p className="mt-1 text-haze">{open ? "People can sign up for the active event until its places or time run out." : "Nobody can sign up or pay, even if an event is active."}</p>
@@ -64,7 +64,7 @@ export default function Settings() {
           </Button>
         </section>
 
-        <section aria-labelledby="sheet">
+        <section aria-labelledby="sheet" className="glass-card p-5 sm:p-7">
           <h2 id="sheet" className="text-xl">Spreadsheet</h2>
           <p className="mt-1 text-haze">Everything on this site is stored here. Changing rows by hand works, but don&apos;t move or rename columns.</p>
           <a href={`https://docs.google.com/spreadsheets/d/${encodeURIComponent(system.spreadsheetId)}`} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center font-semibold underline underline-offset-4">
@@ -72,7 +72,7 @@ export default function Settings() {
           </a>
         </section>
 
-        <section aria-labelledby="fixed-admins">
+        <section aria-labelledby="fixed-admins" className="glass-card p-5 sm:p-7">
           <h2 id="fixed-admins" className="text-xl">Permanent admins</h2>
           <p className="mt-1 text-haze">Set in the server&apos;s configuration on Vercel, so they can&apos;t be changed from the Members page.</p>
           <dl className="mt-3 grid gap-x-8 gap-y-2 sm:grid-cols-[auto_1fr]">
@@ -83,8 +83,8 @@ export default function Settings() {
           </dl>
         </section>
 
-        <details className="border-t border-rule pt-4">
-          <summary className="min-h-11 cursor-pointer font-semibold">Saved club details</summary>
+        <details className="glass-card px-5 py-3 sm:px-7">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">Saved club details</summary>
           <p className="mt-1 text-haze">These are stored in the spreadsheet, but the website doesn&apos;t show them. Its links are kept in the code.</p>
           <Details settings={settings} disabled={!reachable} />
         </details>
@@ -115,7 +115,7 @@ function Details({ settings, disabled }: { settings: ClubSettings; disabled: boo
     <TextField id={key} label={label} value={values[key]} onChange={(event) => setValues({ ...values, [key]: event.target.value })} />
   );
   return (
-    <form noValidate onSubmit={(event) => void save(event)} className="mt-5 grid gap-5 sm:grid-cols-2">
+    <form noValidate onSubmit={(event) => void save(event)} className="mb-4 mt-5 grid gap-5 sm:grid-cols-2">
       {field("clubName", "Club name")}
       {field("clubDiscord", "Discord link")}
       {field("clubGithub", "GitHub link")}

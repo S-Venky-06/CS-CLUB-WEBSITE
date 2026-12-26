@@ -33,7 +33,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <p role="status" className="sr-only">{toast?.message}</p>
         {toast && (
-          <div ref={box} popover="manual" className={`fixed inset-x-4 bottom-4 top-auto z-50 mx-auto flex w-fit max-w-lg items-center gap-3 rounded-lg border-2 bg-paper py-2 pl-4 pr-2 font-medium text-ink ${toast.tone === "problem" ? "border-bad" : "border-ok"}`}>
+          <div ref={box} popover="manual" className={`fixed inset-x-4 bottom-4 top-auto z-50 mx-auto flex w-fit max-w-lg items-center gap-3 rounded-xl border-2 bg-paper py-2 pl-4 pr-2 font-medium text-ink ${toast.tone === "problem" ? "border-bad" : "border-ok"}`}>
             <p aria-hidden="true">{toast.message}</p>
             <button type="button" onClick={() => setToast(null)} className="min-h-10 shrink-0 cursor-pointer rounded px-2 font-semibold underline underline-offset-4 focus-visible:outline-ink">
               Close

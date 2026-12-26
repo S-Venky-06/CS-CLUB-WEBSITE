@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GoogleLogin, GoogleOAuthProvider } from "@react-oauth/google";
 import { useAuth, type SessionUser } from "@/components/providers/AuthProvider";
 import Dialog from "@/components/ui/Dialog";
+import Icon from "@/components/ui/icons";
 
 const CLIENT_ID = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID || "407408718192.apps.googleusercontent.com";
 
@@ -25,16 +26,19 @@ export default function SignInDialog({ onClose, onSignedIn }: { onClose: () => v
   return (
     <Dialog open onClose={onClose} title="Sign in">
       <div className="space-y-5">
-        <p>
-          Use your <strong>personal Gmail account</strong>. College accounts ending in @gcet.edu.in don&apos;t work,
-          because the college blocks them from signing in to other sites.
-        </p>
+        <div className="flex gap-3.5 rounded-xl border border-orange/40 bg-orange/10 p-4">
+          <Icon name="mail" className="mt-0.5 size-5 text-orange-bright" />
+          <p>
+            Use your <strong className="text-orange-bright">personal Gmail account</strong>. College accounts ending in @gcet.edu.in don&apos;t work,
+            because the college blocks them from signing in to other sites.
+          </p>
+        </div>
         <GoogleOAuthProvider
           clientId={CLIENT_ID}
           onScriptLoadSuccess={() => setGoogle("ready")}
           onScriptLoadError={() => setGoogle("failed")}
         >
-          <div className="min-h-11 [color-scheme:light]" hidden={busy}>
+          <div className="flex min-h-11 justify-center [color-scheme:light]" hidden={busy}>
             {google === "loading" && <p className="text-haze">Loading Google sign-in</p>}
             {google === "ready" && (
               <GoogleLogin

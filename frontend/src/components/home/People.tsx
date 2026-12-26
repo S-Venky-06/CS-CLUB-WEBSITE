@@ -17,7 +17,8 @@ export default function People() {
         {people.map((person, i) => (
           <li key={person.name} style={{ animationDelay: `${((i * 8) % 21) * 0.9}s` }}>
             <Image src={person.image} alt="" fill sizes="(min-width: 1024px) 12vw, 32vw" className="object-cover object-top" style={{ objectPosition: person.crop }} />
-            <span>{person.name}</span>
+            {/* Lets a long name with initials break after a dot. */}
+            <span>{person.name.replaceAll(".", ".\u200b")}</span>
           </li>
         ))}
       </ul>

@@ -57,9 +57,9 @@ export default function Activity() {
         </SelectField>
       </div>
       {matching.length === 0 && <p className="py-8 text-haze">{data.length === 0 ? "Nothing has been recorded yet." : "Nothing matches that."}</p>}
-      <ul className="mt-6 divide-y divide-rule">
+      <ul className="mt-6 glass-card overflow-clip divide-y divide-rule empty:hidden">
         {shown.map((entry, index) => (
-          <li key={`${entry.timestamp} ${index}`} className="grid gap-x-8 gap-y-1 py-3 md:grid-cols-[13rem_minmax(0,1fr)]">
+          <li key={`${entry.timestamp} ${index}`} className="grid gap-x-8 gap-y-1 px-4 py-3 sm:px-5 md:grid-cols-[15rem_minmax(0,1fr)]">
             <p className="text-haze">{formatDayTime(entry.timestamp)}</p>
             <div className="min-w-0">
               <p><strong>{nameOf(entry.action)}</strong> <span className="break-all text-haze">by {entry.email}</span></p>

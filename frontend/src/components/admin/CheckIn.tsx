@@ -89,7 +89,7 @@ export default function CheckIn() {
             spellCheck={false}
             value={search}
             onChange={(event) => { setSearch(event.target.value); setSaid(""); }}
-            className="min-h-14 w-full rounded-lg border-2 border-line bg-raised px-4 text-xl text-paper"
+            className="min-h-14 w-full rounded-xl border-2 border-line bg-ink px-4 text-xl text-paper"
           />
           <p role="status" className="mt-2 min-h-6 font-medium text-ok">{said}</p>
         </form>
@@ -97,11 +97,11 @@ export default function CheckIn() {
         {attending.length === 0 && <p className="text-haze">Nobody has registered for this event yet.</p>}
         {attending.length > 0 && matches.length === 0 && <p className="text-haze">Nobody at this event matches &ldquo;{search}&rdquo;. Check the event above, or try part of the name.</p>}
 
-        <ul className="divide-y divide-rule">
+        <ul className="glass-card overflow-clip divide-y divide-rule empty:hidden">
           {shown.map((person) => {
             const { registration } = person;
             return (
-              <li key={person.key} className="flex items-center justify-between gap-4 py-3">
+              <li key={person.key} className="flex items-center justify-between gap-4 px-4 py-3 sm:px-5">
                 <div className="min-w-0">
                   <p className="break-words text-lg font-semibold leading-snug">{person.name}</p>
                   <p className="text-haze"><span className="font-semibold text-paper">{person.rollNumber || "No roll number"}</span>, {person.branch} {person.section}</p>
@@ -127,8 +127,8 @@ export function PresentButton({ person, onMark }: { person: Person; onMark: (per
       aria-label={`${person.present ? "Present" : "Mark present"}: ${person.name}`}
       disabled={!person.rollNumber}
       onClick={() => onMark(person, !person.present)}
-      className={`min-h-12 w-32 shrink-0 cursor-pointer rounded-lg border font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
-        person.present ? "border-ok bg-ok text-ink" : "border-line text-paper hover:border-paper hover:bg-violet/40"
+      className={`min-h-12 w-32 shrink-0 cursor-pointer rounded-xl border font-semibold transition active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-60 ${
+        person.present ? "border-ok bg-ok text-ink" : "border-line text-paper bg-raised/70 hover:border-orange hover:bg-orange/10"
       }`}
     >
       {person.present ? "Present" : "Mark present"}

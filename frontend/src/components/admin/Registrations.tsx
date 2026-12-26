@@ -145,15 +145,15 @@ export default function Registrations() {
         </div>
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-rule pb-3">
-        <div role="group" aria-label="Show as" className="flex rounded-lg border border-line p-1">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-3 pb-4">
+        <div role="group" aria-label="Show as" className="flex rounded-xl border border-line bg-raised/60 p-1">
           {(["teams", "people"] as const).map((option) => (
             <button
               key={option}
               type="button"
               aria-pressed={view === option}
               onClick={() => setParams({ view: option === "people" ? option : "" })}
-              className={`min-h-10 cursor-pointer rounded px-4 font-semibold ${view === option ? "bg-paper text-ink" : "text-haze hover:text-paper"}`}
+              className={`min-h-10 cursor-pointer rounded-lg px-4 font-semibold transition ${view === option ? "btn-glow" : "text-haze hover:text-paper"}`}
             >
               {option === "teams" ? "Registrations" : "People"}
             </button>
@@ -175,11 +175,11 @@ export default function Registrations() {
 
       {view === "teams" ? (
         <>
-          <ul className="divide-y divide-rule">
+          <ul className="glass-card overflow-clip divide-y divide-rule empty:hidden">
             {teamPage.shown.map((team) => {
               const payment = paymentState(team);
               return (
-                <li key={team.registrationId} className="relative grid gap-x-6 gap-y-2 py-4 hover:bg-raised/60 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1.4fr)] md:items-center md:px-3">
+                <li key={team.registrationId} className="relative grid gap-x-6 gap-y-2 px-4 py-4 transition-colors hover:bg-violet/20 md:grid-cols-[minmax(0,2fr)_minmax(0,1.6fr)_minmax(0,1.4fr)] md:items-center md:px-5">
                   <div className="min-w-0">
                     <button type="button" onClick={() => setOpenId(team.registrationId)} className="cursor-pointer break-words text-left text-lg font-semibold leading-snug underline-offset-4 before:absolute before:inset-0 hover:underline">
                       {team.teamName || team.name}
@@ -203,12 +203,12 @@ export default function Registrations() {
         </>
       ) : (
         <>
-          <ul className="divide-y divide-rule">
+          <ul className="glass-card overflow-clip divide-y divide-rule empty:hidden">
             {peoplePage.shown.map((person) => {
               const { registration } = person;
               const payment = paymentState(registration);
               return (
-                <li key={person.key} className="flex items-center justify-between gap-4 py-3 md:px-3">
+                <li key={person.key} className="flex items-center justify-between gap-4 px-4 py-3 md:px-5">
                   <div className="grid min-w-0 flex-1 gap-x-6 gap-y-1 md:grid-cols-3 md:items-center">
                     <div className="min-w-0">
                       <button type="button" onClick={() => setOpenId(registration.registrationId)} className="cursor-pointer break-words text-left text-lg font-semibold leading-snug underline-offset-4 hover:underline">{person.name}</button>
