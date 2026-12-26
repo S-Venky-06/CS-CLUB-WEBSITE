@@ -40,3 +40,6 @@ coverage/
 # Misc
 *.pem
 priority_wise_changes.md
+
+# One-off scripts containing student data
+backend/add_manual_reg.ts
